@@ -254,7 +254,7 @@
       if (c < L.cards.length) {
         const k = L.cards[c];
         body = cardHtml(k);
-      } else body = `<article class="card"><h2>Check yourself</h2><div id="lc"></div></article>${L.practice ? `<a class="btn primary prac" href="#practice/${L.id}">Practice ${L.practice.length} more, new numbers every time →</a>` : ''}`;
+      } else body = `<article class="card"><h2>Check yourself</h2><div id="lc"></div></article><a class="btn primary prac" href="#practice/${L.id}">${hasGens(L) ? 'Practice 10 more, new numbers every time →' : 'Practice 10 more: every question on this, shuffled →'}</a>`;
       app.innerHTML = `<div class="lhead"><a href="#learn" class="back">← Lessons</a><span>Lesson ${i + 1} of ${D.LESSONS.length}</span></div><h1 class="ltitle">${L.title}</h1><div class="dots">${dots}</div>${body}
         <div class="pager"><button class="btn" id="prev" ${c === 0 ? 'disabled' : ''}>← Back</button>${c < total - 1 ? `<button class="btn primary" id="next">Next →</button>` : (D.LESSONS[i + 1] ? `<a class="btn primary" href="#learn/${D.LESSONS[i + 1].id}">Next lesson →</a>` : `<a class="btn primary" href="#drill">Go drill →</a>`)}</div>`;
       fillUnitTable(app);
@@ -395,9 +395,19 @@
     wireModeBox(() => V.quiz());
   };
   /* a fresh set of generated questions for one lesson (board feet: L12) */
+  /* 10 more for any lesson: generated questions (new numbers) + the topic's other questions */
+  function practiceFor(L) {
+    if (L.practice) return shuffle(L.practice.map(k => TG.G[k]()));
+    const topics = [L.topic].concat(L.ptopics || []), gens = shuffle(topics.flatMap(t => GEN_BY_TOPIC[t] || []));
+    const fixed = shuffle(D.Q.filter(q => topics.includes(q.topic)));
+    const rest = fixed.filter(q => !L.check.includes(q.id)).concat(fixed.filter(q => L.check.includes(q.id)));
+    const nG = gens.length ? Math.min(10, Math.max(5, 10 - rest.length), Math.max(gens.length * 2, 10 - rest.length)) : 0; // no more than 2 of one kind unless the topic runs short
+    return shuffle(Array.from({ length: nG }, (_, i) => TG.G[gens[i % gens.length]]()).concat(rest.slice(0, 10 - nG)));
+  }
+  const hasGens = L => !!L.practice || [L.topic].concat(L.ptopics || []).some(t => (GEN_BY_TOPIC[t] || []).length);
   V.practice = (id) => {
-    const L = D.LESSONS.find(x => x.id === id && x.practice); if (!L) { location.hash = '#learn'; return; }
-    runSet(L.practiceTitle || `Practice: ${L.title}`, shuffle(L.practice.map(k => TG.G[k]())), false, 0, `learn/${L.id}/check`);
+    const L = D.LESSONS.find(x => x.id === id); if (!L) { location.hash = '#learn'; return; }
+    runSet(L.practiceTitle || `Practice: ${L.title}`, practiceFor(L), false, 0, `learn/${L.id}/check`);
   };
   function runSet(title, qs, deferred, secs, back) {
     let k = 0, right = 0; const answers = [], given = []; let t0 = Date.now(), timer = null;
@@ -420,7 +430,7 @@
         const mins = Math.round((Date.now() - t0) / 60000);
         const show = qs.map((q, i) => i).filter(i => deferred || !answers[i]);
         const typedAny = show.some(i => given[i] && given[i].mode === 'type');
-        w.innerHTML = `<div class="card"><div class="score" id="ssc">${right} / ${qs.length}</div><p id="spc">${Math.round(100 * right / qs.length)}% · ${mins} min</p>${show.length ? `<h2>${deferred ? 'Review' : 'Go over the ones you missed'}</h2>${typedAny ? '<p class="muted">Written answers were marked on Mark\'s key ideas. If one says the same thing in other words, open it and tap <b>count it</b>: the score updates.</p>' : ''}${show.map(i => revHtml(qs[i], i)).join('')}` : ''}<div class="row">${location.hash.startsWith('#practice/') ? `<a class="btn primary" href="${location.hash}">New set, new numbers →</a><a class="btn" href="#drill/price">Drill board feet</a>` : '<a class="btn primary" href="#drill">Drill weak spots →</a>'}</div></div>`;
+        w.innerHTML = `<div class="card"><div class="score" id="ssc">${right} / ${qs.length}</div><p id="spc">${Math.round(100 * right / qs.length)}% · ${mins} min</p>${show.length ? `<h2>${deferred ? 'Review' : 'Go over the ones you missed'}</h2>${typedAny ? '<p class="muted">Written answers were marked on Mark\'s key ideas. If one says the same thing in other words, open it and tap <b>count it</b>: the score updates.</p>' : ''}${show.map(i => revHtml(qs[i], i)).join('')}` : ''}<div class="row">${location.hash.startsWith('#practice/') ? `<a class="btn primary" href="${location.hash}">New set, new numbers →</a><a class="btn" href="#drill/${(D.LESSONS.find(x => '#practice/' + x.id === location.hash) || {}).topic || ''}">Drill this topic</a>` : '<a class="btn primary" href="#drill">Drill weak spots →</a>'}</div></div>`;
         const upd = () => { $('#ssc', w).textContent = `${right} / ${qs.length}`; $('#spc', w).textContent = `${Math.round(100 * right / qs.length)}% · ${mins} min`; best(); };
         show.forEach(i => {
           const d = $(`details[data-i="${i}"]`, w), q = qs[i], st = given[i], box = $('.res', d);

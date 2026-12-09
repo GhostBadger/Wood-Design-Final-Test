@@ -244,6 +244,42 @@
       plan: { k: 'fasc', len: L, oh }, q: `A gable building is <b>${L}'</b> long with a <b>${oh}"</b> overhang at each gable end. How long is the horizontal fascia along <b>one eave</b>? (feet)`,
       why: steps([`Add the overhang at both ends: ${L}' + ${oh}" + ${oh}" = <b>${fmt(ans)} ft</b>`, `Building 1: 70' + 16" + 16" = 72.67'.`]) };
   };
+  /* fascia: lookouts, eave pieces, hip-roof eaves (Mark's Building 1 / 2 method) */
+  G.lookout = () => {
+    const oh = pick([12, 16, 18, 20, 24]), ans = oh - 1.5;
+    return { topic: 'fascia', type: 'num', ans, tol: 0.01, unit: 'in',
+      q: `The overhang is <b>${oh}"</b>. How long is each <b>lookout</b>? (inches)`,
+      why: steps([`Lookout = overhang − 1 1/2" (the fascia thickness)`, `${oh}" − 1 1/2" = <b>${oh - 2} 1/2"</b>`, `Lookouts go at 24" o.c. Building 1: 16" → 14 1/2".`]) };
+  };
+  G.fasciaPcs = () => {
+    let L, oh, one, tot;
+    for (;;) { L = ri(36, 110); oh = pick([12, 16, 18, 24]); one = L + 2 * oh / 12; tot = 2 * one; if (Math.abs(tot / 16 - Math.round(tot / 16)) > 0.01) break; }
+    const ans = up(tot / 16);
+    return { topic: 'fascia', type: 'num', ans, tol: 0, unit: 'pieces',
+      q: `A gable building is <b>${L}'</b> long with a <b>${oh}"</b> overhang. The eave fascia is 2x8. How many <b>2x8 × 16'</b> for the fascia along <b>both eaves</b>?`,
+      why: steps([`One eave: ${L}' + ${oh}" + ${oh}" = <b>${fmt(one, 2)}'</b>`, `Both eaves: 2 × ${fmt(one, 2)} = <b>${fmt(tot, 2)}'</b>`, `${fmt(tot, 2)} ÷ 16 = ${fmt(tot / 16, 2)} → round up = <b>${ans} pcs 2x8 × 16'</b>`, `Building 1: 144.66' of eaves → 10 pcs 2x8 × 16'.`]) };
+  };
+  G.fasciaHip = () => {
+    const L = ri(40, 100), W = pick([24, 26, 28, 30, 32, 36, 40]), oh = pick([12, 16, 18, 24]), a = L + 2 * oh / 12, b = W + 2 * oh / 12, ans = r2(2 * a + 2 * b);
+    return { topic: 'fascia', type: 'num', ans, tol: 0.03, unit: 'ft',
+      q: `A <b>hip roof</b> covers a building <b>${L}' × ${W}'</b> with a <b>${oh}"</b> overhang all around. How many <b>lineal feet of fascia</b>?`,
+      why: steps([`A hip roof has eaves on <b>all four sides</b> (no rakes)`, `Long sides: ${L}' + ${oh}" + ${oh}" = ${fmt(a, 2)}' × 2 = ${fmt(2 * a, 2)}'`, `Ends: ${W}' + ${oh}" + ${oh}" = ${fmt(b, 2)}' × 2 = ${fmt(2 * b, 2)}'`, `Total = <b>${fmt(ans, 2)}'</b> → ÷ 16 = ${up(ans / 16)} pcs 2x8 × 16' (Building 2: 230' → 15 @ 16')`]) };
+  };
+  /* bottom chord strapping takeoff, and the rigid-ceiling exception */
+  G.bcTakeoff = () => {
+    let span, mx, rows, L, st;
+    for (;;) { span = pick([24, 26, 28, 30, 32, 36, 40, 44, 50]); mx = pick([6.25, 6.25, 10]); rows = bcRows(span, mx); L = pick([16, 24, 28, 30, 32, 40, 42, 45, 48, 56, 60, 64, 70, 80, 84, 90, 96, 112]); st = pick([14, 16]); if (rows > 0 && up(rows * L / st) === rows * up(L / st)) break; }
+    const lf = rows * L, ans = up(lf / st);
+    return { topic: 'bc', type: 'num', ans, tol: 0, unit: 'pieces',
+      q: `Trusses span <b>${span}'</b>; the drawing says <b>MAX. UNBRACED BOTTOM CHORD LENGTH = ${mx.toFixed(2)} FT</b>; no ceiling. The run of trusses is <b>${L}'</b> long. How many <b>2x4 × ${st}'</b> for the bottom chord strapping?`,
+      why: steps([`Rows: ${span} ÷ ${mx} = ${fmt(span / mx, 2)} → ${up(span / mx)} spaces − 1 = <b>${rows} rows</b>`, `${rows} rows × ${L}' = <b>${lf}'</b>`, `${lf} ÷ ${st} = ${fmt(lf / st, 2)} → round up = <b>${ans} pcs 2x4 × ${st}'</b>`, `Building 1: 50' → 7 rows × 70' = 490' → 35 pcs 2x4 × 14'.`]) };
+  };
+  G.bcCeil = () => {
+    const span = pick([24, 28, 30, 32, 36, 40]), mx = pick([6.25, 10]), ceil = Math.random() < 0.5, rows = bcRows(span, mx), ans = ceil ? 0 : rows;
+    return { topic: 'bc', type: 'num', ans, tol: 0, unit: 'rows',
+      q: `Trusses span <b>${span}'</b>. The drawing says <b>MAX. UNBRACED BOTTOM CHORD LENGTH = ${mx.toFixed(2)} FT OR RIGID CEILING DIRECTLY APPLIED</b>. ${ceil ? 'Drywall will be <b>screwed directly to the bottom chords</b>.' : 'It is an <b>unheated storage building with no ceiling</b>.'} How many rows of bottom chord strapping?`,
+      why: steps(ceil ? [`Drywall screwed right to the bottom chords = a <b>rigid ceiling directly applied</b>`, `The ceiling braces the bottom chords → <b>0 rows</b> of strapping`, `No ceiling would mean ${span} ÷ ${mx} → ${up(span / mx)} − 1 = ${rows} rows.`] : [`No ceiling → strap the bottom chords`, `${span} ÷ ${mx} = ${fmt(span / mx, 2)} → round up = ${up(span / mx)} spaces`, `Rows = spaces − 1 = <b>${rows}</b> (the walls hold both ends)`]) };
+  };
   G.wallInches = () => {
     const wall = pick(['2x4', '2x6']);
     return { topic: 'bear', type: 'mc', ans: wall === '2x4' ? 0 : 1, choices: ['0-3-8', '0-5-8', '0-4-0', '0-6-0'],
