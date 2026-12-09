@@ -152,7 +152,7 @@
     ${T(300, 20, '1 board foot = 144 cubic inches (nominal sizes)', 'lbb')}`, 'One board foot');
 
   F.bfteacher = (t = 2, w = 3, len = 8) => {
-    const cu = t * w * 12, bpf = cu / 144, k = 14, bx = 40, by = 150, fw = w * k, fh = t * k + 8, dx = 120, dy = -60;
+    const cu = t * w * 12, bpf = cu / 144, k = Math.min(14, 80 / w), bx = 40, by = 150, fw = w * k, fh = t * k + 8, dx = 120, dy = -60;
     const f = (v, d = 3) => { const s = (+v).toFixed(d); return s.indexOf('.') >= 0 ? s.replace(/\.?0+$/, '') : s; };
     return svg(600, 230, `
     <path d="M${bx} ${by} L${bx + fw} ${by + 18} L${bx + fw} ${by + 18 - fh} L${bx} ${by - fh} Z" class="woodf"/>
