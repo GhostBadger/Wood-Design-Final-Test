@@ -1,0 +1,251 @@
+/* Truss Test Lab: router, lessons, drill engine, quizzes, mock test, cheat sheet. */
+(function () {
+  'use strict';
+  const D = window.DATA, TG = window.TG, F = window.FIGS;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const QBY = Object.fromEntries(D.Q.map(q => [q.id, q]));
+  const app = $('#app');
+
+  /* ---------------- storage (per device) ---------------- */
+  const KEY = 'truss-test-lab-v1';
+  let ST = { stats: {}, seen: {}, plan: {}, lessons: {}, best: {} };
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) ST = Object.assign(ST, s); } catch (e) { /* private mode */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { } };
+  function record(q, ok) {
+    const t = q.topic; ST.stats[t] = ST.stats[t] || { r: 0, w: 0, recent: [] };
+    const s = ST.stats[t]; ok ? s.r++ : s.w++; s.recent = (s.recent || []).concat(ok ? 1 : 0).slice(-10);
+    if (q.id) { const z = ST.seen[q.id] = ST.seen[q.id] || { r: 0, w: 0 }; ok ? z.r++ : z.w++; z.last = ok ? 1 : 0; }
+    save();
+  }
+  const pct = t => { const s = ST.stats[t]; if (!s || !s.recent || !s.recent.length) return null; return Math.round(100 * s.recent.reduce((a, b) => a + b, 0) / s.recent.length); };
+
+  /* ---------------- figures ---------------- */
+  function fig(f) { if (!f) return ''; const [k, ...a] = Array.isArray(f) ? f : [f]; return F[k] ? `<div class="fig">${F[k](...a)}</div>` : ''; }
+  function fillUnitTable(el) {
+    const t = $('#unittable', el); if (!t) return;
+    let h = '<table class="mini"><tr><th>Pitch</th><th>Common</th><th>Hip / valley</th><th>Multiplier</th></tr>';
+    for (let r = 3; r <= 12; r++) h += `<tr${r === 7 || r === 8 ? ' class="hl"' : ''}><td>${r}/12</td><td>${TG.unitCommon(r).toFixed(2)}"</td><td>${TG.unitHip(r).toFixed(2)}"</td><td>${TG.mult(r).toFixed(4)}</td></tr>`;
+    t.innerHTML = h + '</table>';
+  }
+
+  /* ---------------- answer checking ---------------- */
+  function parseNum(s) { const m = String(s).replace(/[, $]/g, '').match(/-?\d*\.?\d+/); return m ? parseFloat(m[0]) : NaN; }
+  function isRight(q, v) { if (q.type === 'mc') return v === q.ans; const n = parseNum(v); if (Number.isNaN(n)) return false; return Math.abs(n - q.ans) <= (q.tol || 0) + 1e-9; }
+  const ansText = q => q.type === 'mc' ? q.choices[q.ans] : (q.unit === '$' ? TG.money(q.ans) : `${TG.fmt(q.ans, 3)} ${q.unit || ''}`);
+
+  /* Render one question into el. opts: {onDone(ok), deferred (mock: no feedback), label} */
+  function renderQ(el, q, opts = {}) {
+    const order = q.type === 'mc' ? shuffle(q.choices.map((c, i) => i)) : null;
+    const img = q.img ? `<figure class="crop"><img src="img/q/${q.img}.jpg" alt="Part of the truss drawing" data-a="img/q/${q.img}-a.jpg"><figcaption>${q.full ? `<a href="img/full/${q.full}.jpg" target="_blank" rel="noopener">Open the whole drawing ↗</a>` : ''}</figcaption></figure>` : '';
+    el.innerHTML = `<div class="qcard">
+      ${opts.label ? `<div class="qlabel">${opts.label}</div>` : ''}
+      <div class="qmeta"><span class="chip">${esc(D.TOPICS[q.topic] || '')}</span>${q.src ? `<span class="chip src">${esc(q.src)}</span>` : ''}</div>
+      <div class="qtext">${q.q}</div>${img}${fig(q.qfig)}
+      ${q.type === 'mc' ? `<div class="choices">${order.map(i => `<button class="choice" data-i="${i}">${q.choices[i]}</button>`).join('')}</div>`
+        : `<form class="numrow" autocomplete="off"><input class="num" inputmode="decimal" placeholder="Your answer" aria-label="Your answer"><span class="unit">${esc(q.unit || '')}</span><button class="btn primary" type="submit">Check</button></form>`}
+      <div class="fb" aria-live="polite"></div></div>`;
+    let done = false;
+    const finish = (val) => {
+      if (done) return; done = true;
+      const ok = isRight(q, val);
+      if (q.type === 'mc') $$('.choice', el).forEach(b => { b.disabled = true; const i = +b.dataset.i; if (i === q.ans) b.classList.add('right'); else if (i === val) b.classList.add('wrong'); });
+      else { const inp = $('.num', el); inp.disabled = true; inp.classList.add(ok ? 'right' : 'wrong'); $('.numrow button', el).disabled = true; }
+      const im = $('.crop img', el); if (im) im.src = im.dataset.a;
+      if (!opts.deferred) {
+        $('.fb', el).innerHTML = `<div class="verdict ${ok ? 'good' : 'bad'}">${ok ? '✓ Right' : '✗ Not quite'}${ok ? '' : ` · answer: <b>${ansText(q)}</b>`}</div><div class="why">${q.why}</div>${fig(q.fig)}`;
+      }
+      if (opts.onDone) opts.onDone(ok, val);
+    };
+    if (q.type === 'mc') $$('.choice', el).forEach(b => b.addEventListener('click', () => finish(+b.dataset.i)));
+    else { const f = $('form', el); f.addEventListener('submit', e => { e.preventDefault(); const v = $('.num', el).value; if (v.trim() === '') { $('.num', el).focus(); return; } finish(v); }); if (!opts.noFocus) setTimeout(() => { if (window.innerWidth > 700) $('.num', el).focus(); }, 30); }
+    return { reveal: () => { $('.fb', el).innerHTML = `<div class="why">${q.why}</div>`; } };
+  }
+  function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  /* ---------------- views ---------------- */
+  const V = {};
+  const NAV = [['home', 'Plan'], ['learn', 'Learn'], ['drill', 'Drill'], ['draw', 'Drawings'], ['quiz', 'Quizzes'], ['takeoff', 'Takeoffs'], ['mock', 'Mock test'], ['cheat', 'Cheat sheet']];
+  $('#nav').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" data-k="${k}">${t}</a>`).join('');
+
+  function countdown() {
+    const end = new Date(2026, 11, 9, 14, 0, 0); const ms = end - new Date();
+    if (ms <= 0) return 'Test time. You\'ve got this.';
+    const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000);
+    return `${h} h ${m} min until the test (Wed 2:00 PM)`;
+  }
+
+  V.home = () => {
+    const tops = Object.keys(D.TOPICS);
+    app.innerHTML = `<section class="hero"><h1>Truss test: ready by 2 PM</h1><p class="lede" id="cd">${countdown()}</p>
+      <div class="bigbtns"><a class="btn primary" href="#learn">Start learning</a><a class="btn" href="#drill">Drill</a><a class="btn" href="#mock">Mock test</a></div></section>
+      <section><h2>Tonight → tomorrow</h2><p class="muted">Tick each block when it's done. It saves on this device.</p>${D.PLAN.map(([day, rows], di) => `<h3>${day}</h3><ol class="plan">${rows.map(([t, txt, href], i) => { const k = di + '-' + i; return `<li class="${ST.plan[k] ? 'done' : ''}"><label><input type="checkbox" data-k="${k}" ${ST.plan[k] ? 'checked' : ''}><span class="t">${t}</span><span class="x">${txt}</span></label>${href ? `<a href="${href}" class="go">Go →</a>` : ''}</li>`; }).join('')}</ol>`).join('')}</section>
+      <section><h2>How ready are you?</h2><p class="muted">Last 10 answers per topic. Green = 80%+.</p><div class="bars">${tops.map(t => { const p = pct(t); return `<a class="bar" href="#drill/${t}"><span class="bl">${D.TOPICS[t]}</span><span class="track"><i style="width:${p == null ? 0 : p}%" class="${p == null ? '' : p >= 80 ? 'g' : p >= 50 ? 'y' : 'r'}"></i></span><span class="bp">${p == null ? '–' : p + '%'}</span></a>`; }).join('')}</div></section>
+      <section><h2>What the test covers</h2><p class="muted">Last year's truss test review list, linked to the drills.</p><ul class="review">${D.REVIEW.map(([t, k]) => `<li><a href="#drill/${k}">${t}</a></li>`).join('')}</ul></section>`;
+    $$('.plan input', app).forEach(c => c.addEventListener('change', () => { ST.plan[c.dataset.k] = c.checked; save(); c.closest('li').classList.toggle('done', c.checked); }));
+  };
+
+  V.learn = (id) => {
+    if (id) return lesson(id);
+    app.innerHTML = `<h1>Learn</h1><p class="muted">12 short lessons, one idea per card. Each ends with a quick check.</p><div class="lessons">${D.LESSONS.map((L, i) => `<a class="lesson ${ST.lessons[L.id] ? 'done' : ''}" href="#learn/${L.id}"><span class="n">${i + 1}</span><span class="lt">${L.title}</span><span class="lm">${L.mins} min · ${L.cards.length} cards${ST.lessons[L.id] ? ' · ✓ done' : ''}</span></a>`).join('')}</div>`;
+  };
+
+  function lesson(id) {
+    const i = D.LESSONS.findIndex(L => L.id === id), L = D.LESSONS[i]; if (!L) { location.hash = '#learn'; return; }
+    let c = 0; const total = L.cards.length + 1;
+    const draw = () => {
+      const dots = Array.from({ length: total }, (_, k) => `<i class="${k === c ? 'on' : k < c ? 'past' : ''}"></i>`).join('');
+      let body;
+      if (c < L.cards.length) {
+        const k = L.cards[c];
+        body = `<article class="card"><h2>${k.h}</h2>${fig(k.fig)}<div class="cbody">${k.body}</div>${k.test ? `<div class="note test"><b>On the test</b>${k.test}</div>` : ''}${k.real ? `<div class="note real"><b>On a real site</b>${k.real}</div>` : ''}</article>`;
+      } else body = `<article class="card"><h2>Check yourself</h2><div id="lc"></div></article>`;
+      app.innerHTML = `<div class="lhead"><a href="#learn" class="back">← Lessons</a><span>Lesson ${i + 1} of ${D.LESSONS.length}</span></div><h1 class="ltitle">${L.title}</h1><div class="dots">${dots}</div>${body}
+        <div class="pager"><button class="btn" id="prev" ${c === 0 ? 'disabled' : ''}>← Back</button>${c < total - 1 ? `<button class="btn primary" id="next">Next →</button>` : (D.LESSONS[i + 1] ? `<a class="btn primary" href="#learn/${D.LESSONS[i + 1].id}">Next lesson →</a>` : `<a class="btn primary" href="#drill">Go drill →</a>`)}</div>`;
+      fillUnitTable(app);
+      if (c === L.cards.length) checks(L);
+      $('#prev').onclick = () => { c--; draw(); window.scrollTo(0, 0); };
+      const n = $('#next'); if (n) n.onclick = () => { c++; draw(); window.scrollTo(0, 0); };
+    };
+    draw();
+  }
+  function checks(L) {
+    const box = $('#lc'); let k = 0, right = 0; const ids = L.check.filter(x => QBY[x]);
+    const one = () => {
+      if (k >= ids.length) { ST.lessons[L.id] = true; save(); box.innerHTML = `<div class="score">${right} / ${ids.length}</div><p>${right === ids.length ? 'Perfect. On to the next one.' : 'Read the explanations above again, then try the drill for this topic.'}</p><a class="btn" href="#drill/${L.topic}">Drill this topic →</a>`; return; }
+      const q = QBY[ids[k]]; const wrap = document.createElement('div'); box.innerHTML = ''; box.appendChild(wrap);
+      renderQ(wrap, q, { label: `Question ${k + 1} of ${ids.length}`, onDone: ok => { record(q, ok); if (ok) right++; const nb = document.createElement('button'); nb.className = 'btn primary'; nb.textContent = k + 1 < ids.length ? 'Next question →' : 'See score'; nb.onclick = () => { k++; one(); }; $('.fb', wrap).appendChild(nb); } });
+    };
+    one();
+  }
+
+  /* ---------------- drill ---------------- */
+  const GEN_BY_TOPIC = {};
+  TG.GEN_LIST.forEach(k => { const t = TG.G[k]().topic; (GEN_BY_TOPIC[t] = GEN_BY_TOPIC[t] || []).push(k); });
+  function nextDrillQ(topics, avoid) {
+    // weight: fixed questions you missed > unseen fixed > generators
+    const fixed = D.Q.filter(q => topics.includes(q.topic) && q.id !== avoid);
+    const missed = fixed.filter(q => ST.seen[q.id] && ST.seen[q.id].last === 0);
+    const unseen = fixed.filter(q => !ST.seen[q.id]);
+    const gens = topics.flatMap(t => GEN_BY_TOPIC[t] || []);
+    const roll = Math.random();
+    if (missed.length && roll < 0.35) return missed[Math.floor(Math.random() * missed.length)];
+    if (unseen.length && roll < 0.7) return unseen[Math.floor(Math.random() * unseen.length)];
+    if (gens.length && roll < 0.9) { const g = TG.G[gens[Math.floor(Math.random() * gens.length)]](); return g; }
+    return fixed.length ? fixed[Math.floor(Math.random() * fixed.length)] : TG.G[gens[0]]();
+  }
+  V.drill = (topic) => {
+    const all = Object.keys(D.TOPICS);
+    let sel = topic && D.TOPICS[topic] ? [topic] : all.slice();
+    let streak = 0, n = 0, right = 0, last = null;
+    app.innerHTML = `<h1>Drill</h1><p class="muted">Fresh numbers every time, plus every real quiz question. Missed ones come back.</p>
+      <div class="topics">${all.map(t => `<button class="tchip" data-t="${t}" aria-pressed="${sel.includes(t)}">${D.TOPICS[t]}${pct(t) != null ? ` <small>${pct(t)}%</small>` : ''}</button>`).join('')}</div>
+      <div class="row"><button class="btn small" id="allT">Everything</button><button class="btn small" id="weakT">My 3 weakest</button><button class="btn small" id="calcT">Calculations only</button></div>
+      <div class="streak" id="sk"></div><div id="dq"></div>`;
+    const setSel = s => { sel = s.length ? s : all.slice(); $$('.tchip', app).forEach(b => b.setAttribute('aria-pressed', sel.includes(b.dataset.t))); go(); };
+    $$('.tchip', app).forEach(b => b.onclick = () => { const t = b.dataset.t; setSel(sel.length === all.length ? [t] : (sel.includes(t) ? sel.filter(x => x !== t) : sel.concat(t))); });
+    $('#allT').onclick = () => setSel(all.slice());
+    $('#weakT').onclick = () => setSel(all.map(t => [t, pct(t) == null ? 40 : pct(t)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]));
+    $('#calcT').onclick = () => setSel(['geo', 'area', 'pig', 'diag', 'price', 'fascia', 'bc']);
+    const go = () => {
+      const q = nextDrillQ(sel, last && last.id); last = q;
+      const el = $('#dq'); renderQ(el, q, { onDone: ok => { record(q, ok); n++; if (ok) { right++; streak++; } else streak = 0; $('#sk').innerHTML = `${right}/${n} right${streak >= 3 ? ` · 🔥 ${streak} in a row` : ''}`; const nb = document.createElement('button'); nb.className = 'btn primary'; nb.textContent = 'Next →'; nb.onclick = go; $('.fb', el).appendChild(nb); nb.focus({ preventScroll: true }); } });
+    };
+    go();
+  };
+
+  /* ---------------- drawings ---------------- */
+  V.draw = () => {
+    const groups = [['Quiz 3 drawing A (common, flat top)', 'q3-A'], ['Quiz 3 drawing A6 (2-ply hip girder)', 'q3-A6'], ['Quiz 3 drawing T1F (hanger)', 'q3-T1F'], ['Quiz 3 drawing T3A (4-ply girder)', 'q3-T3A'], ['Building 1 A1 (gable end)', 'b1-A1'], ['Building 1 A2 (common ×7)', 'b1-A2'], ['Building 1 A3 (4-ply girder)', 'b1-A3'], ['Building 1 B3 (base truss ×19)', 'b1-B3']];
+    const qs = D.Q.filter(q => q.img);
+    app.innerHTML = `<h1>Read the drawings</h1><p class="muted">Real drawings from Quiz 3 and Building 1. Answer, then the spot on the drawing lights up.</p>
+      <div class="row"><button class="btn primary" id="drawAll">Run all ${qs.length} in a row</button></div>
+      ${groups.map(([t, f]) => { const g = qs.filter(q => q.full === f); return `<section class="dgroup"><h2>${t}</h2><div class="thumbrow"><a href="img/full/${f}.jpg" target="_blank" rel="noopener"><img src="img/full/${f}.jpg" alt="${t}" loading="lazy"></a><div>${g.map(q => `<button class="btn small dq" data-id="${q.id}">${q.q.replace(/<[^>]+>/g, '').slice(0, 70)}…</button>`).join('')}</div></div></section>`; }).join('')}
+      <div id="dqw"></div>`;
+    const run = (ids, k = 0, right = 0) => {
+      const w = $('#dqw'); w.scrollIntoView({ behavior: 'smooth' });
+      if (k >= ids.length) { w.innerHTML = `<div class="card"><div class="score">${right} / ${ids.length}</div><p>Drawing questions done.</p></div>`; return; }
+      const q = QBY[ids[k]]; renderQ(w, q, { label: ids.length > 1 ? `${k + 1} of ${ids.length}` : '', onDone: ok => { record(q, ok); const nb = document.createElement('button'); nb.className = 'btn primary'; nb.textContent = k + 1 < ids.length ? 'Next →' : 'Done'; nb.onclick = () => run(ids, k + 1, right + (ok ? 1 : 0)); $('.fb', w).appendChild(nb); } });
+    };
+    $$('.dq', app).forEach(b => b.onclick = () => run([b.dataset.id]));
+    $('#drawAll').onclick = () => run(qs.map(q => q.id));
+  };
+
+  /* ---------------- quizzes ---------------- */
+  V.quiz = (name) => {
+    const names = Object.keys(D.QUIZZES);
+    if (name != null && names[+name]) return runSet(names[+name], D.QUIZZES[names[+name]].map(id => QBY[id]), false);
+    app.innerHTML = `<h1>Mark's real quizzes</h1><p class="muted">Same questions, same order, with step-by-step answers. Do them cold first.</p><div class="lessons">${names.map((n, i) => `<a class="lesson" href="#quiz/${i}"><span class="n">${i + 1}</span><span class="lt">${n}</span><span class="lm">${D.QUIZZES[n].length} questions${ST.best[n] != null ? ` · best ${ST.best[n]}/${D.QUIZZES[n].length}` : ''}</span></a>`).join('')}</div>`;
+  };
+  function runSet(title, qs, deferred, secs) {
+    let k = 0, right = 0; const answers = []; let t0 = Date.now(), timer = null;
+    app.innerHTML = `<div class="lhead"><a href="#${deferred ? 'mock' : 'quiz'}" class="back">← Back</a><span id="tm"></span></div><h1 class="ltitle">${title}</h1><div class="dots">${qs.map(() => '<i></i>').join('')}</div><div id="sq"></div>`;
+    if (secs) { const tick = () => { const left = secs - Math.floor((Date.now() - t0) / 1000); if (!$('#tm')) { clearInterval(timer); return; } $('#tm').textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : 'Time!'; $('#tm').className = left < 300 ? 'late' : ''; }; tick(); timer = setInterval(tick, 1000); }
+    const dots = () => $$('.dots i', app).forEach((d, i) => { d.className = i === k ? 'on' : (answers[i] == null ? '' : (deferred ? 'past' : (answers[i] ? 'ok' : 'no'))); });
+    const one = () => {
+      dots(); const w = $('#sq');
+      if (k >= qs.length) {
+        clearInterval(timer);
+        if (!ST.best[title] || right > ST.best[title]) ST.best[title] = right; save();
+        const mins = Math.round((Date.now() - t0) / 60000);
+        w.innerHTML = `<div class="card"><div class="score">${right} / ${qs.length}</div><p>${Math.round(100 * right / qs.length)}% · ${mins} min</p>${deferred ? '<h2>Review</h2>' + qs.map((q, i) => `<details class="rev ${answers[i] ? 'ok' : 'no'}"><summary>${answers[i] ? '✓' : '✗'} ${q.q.replace(/<div class="given">.*?<\/div>/, '').replace(/<[^>]+>/g, '').slice(0, 110)}</summary><p><b>Answer:</b> ${ansText(q)}</p>${q.why}</details>`).join('') : ''}<div class="row"><a class="btn primary" href="#drill">Drill weak spots →</a></div></div>`;
+        return;
+      }
+      const q = qs[k];
+      renderQ(w, q, { label: `Question ${k + 1} of ${qs.length}`, deferred, onDone: ok => { record(q, ok); answers[k] = ok; if (ok) right++; const nb = document.createElement('button'); nb.className = 'btn primary'; nb.textContent = k + 1 < qs.length ? 'Next →' : 'Finish'; nb.onclick = () => { k++; one(); window.scrollTo(0, 0); }; $('.fb', w).appendChild(nb); if (deferred) nb.focus({ preventScroll: true }); } });
+    };
+    one();
+  }
+
+  /* ---------------- mock test ---------------- */
+  V.mock = (mode) => {
+    if (mode === 'full' || mode === 'mini') {
+      const nFixed = mode === 'full' ? 14 : 8, nGen = mode === 'full' ? 16 : 12;
+      const fixed = shuffle(D.Q.filter(q => !q.src || !/F25/.test(q.src))).slice(0, nFixed);
+      const genKeys = shuffle(TG.GEN_LIST).slice(0, nGen);
+      const qs = shuffle(fixed.concat(genKeys.map(k => TG.G[k]())));
+      return runSet(mode === 'full' ? 'Full mock test' : 'Mini mock test', qs, true, mode === 'full' ? 110 * 60 : 35 * 60);
+    }
+    app.innerHTML = `<h1>Mock test</h1><p class="muted">No feedback until the end, like the real thing. Paper, pencil and calculator out.</p>
+      <div class="lessons"><a class="lesson" href="#mock/mini"><span class="n">20</span><span class="lt">Mini mock</span><span class="lm">20 questions · 35 min timer · tonight</span></a><a class="lesson" href="#mock/full"><span class="n">30</span><span class="lt">Full mock</span><span class="lm">30 questions · 1 h 50 min timer (real test length) · tomorrow morning</span></a></div>
+      <p class="muted">Every run is different: new numbers and a new mix of drawing, rule and calculation questions.</p>`;
+  };
+
+  /* ---------------- takeoffs ---------------- */
+  V.takeoff = (which) => {
+    const b = D.TAKEOFF[which] || D.TAKEOFF.b1, key = D.TAKEOFF[which] ? which : 'b1';
+    app.innerHTML = `<h1>Takeoff walkthroughs</h1><div class="row"><a class="btn ${key === 'b1' ? 'primary' : ''}" href="#takeoff/b1">Building 1</a><a class="btn ${key === 'b2' ? 'primary' : ''}" href="#takeoff/b2">Building 2</a></div>
+      <h2>${b.title}</h2>${b.steps.map((s, i) => `<article class="card step"><h3><span class="n">${i + 1}</span>${s.h}</h3>${s.img ? `<figure class="pic"><img src="img/${s.img}.jpg" alt="" loading="lazy"><figcaption><a href="img/${s.img}.jpg" target="_blank" rel="noopener">Open full size ↗</a></figcaption></figure>` : ''}${s.body ? `<p>${s.body}</p>` : ''}${s.lines ? `<table class="tk">${s.lines.map(([a, c]) => `<tr><td>${a}</td><td>${c}</td></tr>`).join('')}</table>` : ''}</article>`).join('')}
+      <div class="note test"><b>Bottom line</b>${b.total}</div>`;
+  };
+
+  /* ---------------- cheat sheet ---------------- */
+  V.cheat = () => {
+    let ut = '<table class="mini"><tr><th>Pitch</th>' + [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(r => `<td>${r}/12</td>`).join('') + '</tr><tr><th>Common</th>' + [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(r => `<td>${TG.unitCommon(r).toFixed(2)}</td>`).join('') + '</tr><tr><th>Hip/valley</th>' + [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(r => `<td>${TG.unitHip(r).toFixed(2)}</td>`).join('') + '</tr><tr><th>Multiplier</th>' + [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(r => `<td>${TG.mult(r).toFixed(4)}</td>`).join('') + '</tr></table>';
+    app.innerHTML = `<div class="cheat"><div class="row noprint"><button class="btn" onclick="window.print()">Print</button></div><h1>Truss test cheat sheet</h1>
+    <div class="cols">
+    <section><h3>Read the drawing</h3><ul><li>3 numbers = ft-in-16ths: 11-9-7 = 141.44". 2 numbers = in-16ths: 4-9 = 4 9/16".</li><li>Walls: 2x4 = 0-3-8 · 2x6 = 0-5-8. REQRD ≤ wall → OK. Bigger → not OK (designer fixes).</li><li>Hanger: factored reaction + MIN SEAT (2286 lb / 0-2-8). Hanger nails ≥ 3".</li><li>Uplift note → tie down each heel for that many lb.</li><li>A2(7) = 7 trusses. Ply 4 = 4 trusses fastened = girder.</li><li>DBS = diagonal brace spacing (20'). CBF = force per brace.</li></ul></section>
+    <section><h3>Who does what</h3><ul><li><b>Building designer</b>: verifies dims, supports, loads; designs permanent bracing incl. <b>CLB diagonals</b>.</li><li><b>Truss engineer</b>: seals each truss as an individual component; shows CLB locations.</li><li><b>Fabricator</b>: layout + loads. <b>Manufacturer</b>: trusses + hangers.</li><li><b>Contractor</b>: buys & installs all bracing lumber.</li></ul></section>
+    <section><h3>Bracing</h3><ul><li>3+ identical in a row → CLB + diagonals @ 20'. Fewer → T or I. Gable end → L (sheathing).</li><li>Narrow face, either side. T/L cover 90%. T/I nails: 1 row per ply, 3" @ 6", 3" from ends.</li><li>CLB nails/web: 2x3 1 · 2x4 2 · 2x6 3 · 2x8 4 · 2x10 5 · 2x12 6.</li><li>T weaker than CLB → no swap without redesign. 4-ply girder (6") → 2x8 T.</li><li>Missing mid CLB → 1/4 strength. 1 CLB 4×, 2 CLBs 9×.</li><li>Diagonals stop webs all buckling the same way. No diagonals = #1 collapse cause.</li></ul></section>
+    <section><h3>Piggybacks & strapping</h3><ul><li>Base truss > 12' high → piggyback (shipping).</li><li>Flat-top strapping @ 24": rows = BC ÷ 2 ↑ + 1 (14-11-9 → 9).</li><li>Piggyback diagonals @ 10', underside: length ÷ 10 ↑ (×2 if ~20' wide).</li><li>Under valley framing: strap, don't sheathe (air + access); rows 4' shorter each.</li><li>Studded gable must bear full length.</li></ul></section>
+    <section><h3>Bottom chords</h3><ul><li>No rigid ceiling: rows = span ÷ max (6.25/10) ↑ − 1 (50' → 7).</li><li>Cantilever = stress reversal (compression) → CLBs incl. end + diagonals @ 20'.</li></ul></section>
+    <section><h3>Counting</h3><ul><li>CLB rows = braced webs per run of identical trusses.</li><li>Diagonals per row = L ÷ 20 ↑ + 1 (95' → 6).</li><li>Quote: CLB lf ÷ 16 ↑ + diagonals (one 2x4x16 each). 10 rows × 159.875' → 100 + 90 = 190.</li></ul></section>
+    <section><h3>Girders</h3><ul><li>1–3 plies nailed. 4+ nailed + bolted: 1 bolt per chord panel (4/4 → 8).</li><li>Bolt ≥ plies × 1.5" + 1" (5 ply → 8.5"). 1 nut + 2 washers each. 1/2" bolt, 0.56" hole.</li><li>Side-loaded max 5 plies; top-loaded max 10. Stagger nails half a space.</li></ul></section>
+    <section><h3>Lengths</h3><ul><li>Common unit = √(144 + rise²). Hip/valley = √(289 + rise²).</li><li>Rafter/jack = run × common. Hip = ½ span × hip. Valley = ½ <b>wing</b> span × valley.</li><li>Valley ridge board = ½ wing span. Longest valley jack = (½ wing − 2') × common.</li><li>Common jack TC = setback × common (6' @ 7/12 → 83.35").</li><li>Rake = (run + OH) × common. Eave fascia = length + 2 OH. Lookout = OH − 1.5".</li></ul></section>
+    <section><h3>Areas & money</h3><ul><li>Multiplier = common ÷ 12. Area = shadow × mult. Sheets = ÷ 32 ↑ (waste only if told).</li><li>H-clips 4/sheet, 250/bag ↑.</li><li>Gable triangle: half base = H × 12 ÷ rise; area = half base × H.</li><li>BF/lf: 2x3 .5 · 2x4 .667 · 2x6 1 · 2x8 1.333 · 2x10 1.667 · 2x12 2.</li><li>$ = BF × price ÷ 1000. Ply sq ft = sheets × 32. HST × 1.13.</li></ul></section>
+    </div><h3>Unit lengths (inches per foot of run)</h3>${ut}</div>`;
+  };
+
+  /* ---------------- router ---------------- */
+  function route() {
+    const [k, a] = (location.hash.replace('#', '') || 'home').split('/');
+    const v = V[k] ? k : 'home';
+    $$('#nav a').forEach(x => x.classList.toggle('on', x.dataset.k === v));
+    const on = $(`#nav a[data-k="${v}"]`); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+    V[v](a); window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+  setInterval(() => { const c = $('#cd'); if (c) c.textContent = countdown(); }, 30000);
+  route();
+})();
