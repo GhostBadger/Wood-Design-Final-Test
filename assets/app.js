@@ -120,7 +120,7 @@
       <div class="qmeta"><span class="chip">${esc(D.TOPICS[q.topic] || '')}</span>${q.src ? `<span class="chip src">${esc(q.src)}</span>` : ''}${q.type === 'mc' ? modeToggle(mode === 'type') : ''}</div>
       <div class="qtext">${q.q}</div>${img}${cadHtml(q)}${fig(q.qfig)}
       ${input}
-      ${opts.deferred ? '' : (() => { const [lid] = learnFor(q), n = D.LESSONS.findIndex(x => x.id === lid) + 1; return `<button class="btn revrow" type="button">${BOOK}Stuck? Review how to do this (Lesson ${n})</button>`; })()}
+      ${opts.deferred ? '' : (() => { const [lid] = learnFor(q), n = D.LESSONS.findIndex(x => x.id === lid) + 1; return `<button class="btn revrow" type="button">${BOOK}Stuck? Review how to do this (Lesson ${n})</button>${threeFor(q) ? '<button class="btn see3d pre3d" type="button"><span class="cube" aria-hidden="true">◆</span> Picture it in 3D</button>' : ''}`; })()}
       <div class="fb" aria-live="polite"></div></div>`;
     const st = { mode, ok: false, res: null, val: null, flipped: false };
     let done = false;
@@ -136,7 +136,7 @@
       else { const inp = $(mode === 'type' ? '.tans' : '.num', el); inp.disabled = true; inp.classList.add(opts.deferred ? 'picked' : st.ok ? 'right' : 'wrong'); $('form button', el).disabled = true; const tr = $('.trow', el); if (tr) tr.remove(); }
       if (!opts.deferred) {
         const im = $('.crop img', el); if (im) { im.src = im.dataset.a; im.parentNode.href = im.dataset.a; }
-        const rr = $('.revrow', el); if (rr) rr.remove();
+        const rr = $('.revrow', el); if (rr) rr.remove(); const p3 = $('.pre3d', el); if (p3) p3.remove();
         const canStep = q.plan && window.STEPS && window.STEPS.has(q.plan);
         $('.fb', el).innerHTML = `<div class="res"></div>${canStep ? `<button class="btn stepbtn${st.ok ? '' : ' primary'}" type="button">▶ Show me the steps on the drawing</button>` : ''}<div class="why">${q.why}</div>${fig(q.fig)}`;
         paintRes($('.fb .res', el), q, st, nv => {
@@ -153,6 +153,7 @@
     };
     const sc = $('.stepcap', el); if (sc) sc.onclick = ev => { ev.stopPropagation(); stepMode(el, q); };
     const rv = $('.revrow', el); if (rv) rv.onclick = () => openReview(q);
+    const p3d = $('.pre3d', el); if (p3d) p3d.onclick = () => { const t = threeFor(q); open3D(t[0], t[1]); };
     $$('.amode button', el).forEach(b => b.onclick = () => {
       if (done || b.getAttribute('aria-pressed') === 'true') return;
       ST.mode = b.dataset.m; save(); renderQ(el, q, Object.assign({}, opts, { focus: true }));
@@ -483,7 +484,7 @@
     loadViz().then(() => window.VIZ.mount($('.v3host', ov), id, step || 0)).catch(e => { $('.v3host', ov).innerHTML = `<p>${/webgl/i.test(String(e && e.message)) ? 'This browser has 3D graphics (WebGL) turned off, so the model can\'t draw.' : 'The 3D model didn\'t load. Check your connection.'}</p>`; });
   }
   /* which questions have a 3D explanation: [scene, step] */
-  const Q3D = { 'q2-1': ['quiz2', 5], 'q2-3': ['quiz2', 3], 'q2-4': ['quiz2', 6], 'q2-5': ['quiz2', 8], 'q2-8': ['quiz2', 12], 'q2-9': ['quiz2', 10], 'q2-10': ['quiz2', 11], 'q2-11': ['quiz2', 7], 'q2-12': ['quiz2', 7],
+  const Q3D = { 'q2-1': ['quiz2', 5], 'q2-3': ['quiz2', 3], 'q2-4': ['quiz2', 6], 'q2-5': ['quiz2', 8], 'q2-8': ['quiz2', 13], 'q2-9': ['quiz2', 10], 'q2-10': ['quiz2', 12], 'q2-11': ['quiz2', 7], 'q2-12': ['quiz2', 7],
     'q2-2': ['girder', 2], 'q2-6': ['pig', 3], 'q2-7': ['gable', 4], 'q2-13': ['pig', 0], 'q2-14': ['clb', 3], 'q2-16': ['gable', 2], 'q2-17': ['clb', 5],
     'q3-3': ['clb', 2], 'q3-6': ['clb', 4], 'q3-10': ['girder', 3], 'dA-purlin': ['pig', 2], 'dA-bc': ['cant', 5], 'dT3A-bolts': ['girder', 2], 'dT3A-stagger': ['girder', 1], 'dA6-plies': ['girder', 2],
     'b1-A1': ['gable', 3], 'c-4x': ['clb', 2], 'c-9x': ['clb', 2], 'c-plies': ['girder', 2], 'c-side5': ['girder', 3], 'c-top10': ['girder', 3], 'c-washers': ['girder', 2], 'c-knife': ['girder', 1],
@@ -493,8 +494,8 @@
   function threeFor(q) {
     if (q.id && Q3D[q.id]) return Q3D[q.id];
     const p = q.plan; if (!p) return null;
-    if (p.k === 'bldg') return p.ask === 'ridge' ? ['quiz2', 3] : p.ask === 'jack' ? ['quiz2', 6] : p.ask === 'cjack' ? ['quiz2', 11] : p.ask === 'hip' ? ['quiz2', 10] : p.ask === 'sheets' || p.ask === 'clips' ? ['quiz2', 7] : p.ask === 'clb' || p.ask === 'rows' ? ['quiz2', 8] : ['quiz2', 5];
-    if (p.k === 'hipend') return ['quiz2', p.ask === 'cjack' ? 11 : 10];
+    if (p.k === 'bldg') return p.ask === 'ridge' ? ['quiz2', 3] : p.ask === 'jack' ? ['quiz2', 6] : p.ask === 'cjack' ? ['quiz2', 12] : p.ask === 'hip' ? ['quiz2', 10] : p.ask === 'sheets' || p.ask === 'clips' ? ['quiz2', 7] : p.ask === 'clb' || p.ask === 'rows' ? ['quiz2', 8] : ['quiz2', 5];
+    if (p.k === 'hipend') return ['quiz2', p.ask === 'cjack' ? 12 : 10];
     if (p.k === 'girder') return ['girder', 2];
     if (p.k === 'pig' || (p.k === 'rows' && p.mode === 'pig')) return ['pig', 2];
     if (p.k === 'rows') return ['quiz2', 8];

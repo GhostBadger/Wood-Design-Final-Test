@@ -346,7 +346,7 @@
       });
       /* hip version: girder at the 6' setback, step-down hip trusses, jacks */
       const hipEnd = (g, X) => {                       // X(u) maps distance from the end wall to x
-        K.truss(g, { tc: [[0, 0], [6, 3.5], [30, 3.5], [36, 0]], bc: [0, 36], verts: [6, 12, 18, 24, 30], webs: [[6, 'B', 12, 'T'], [12, 'B', 18, 'T'], [24, 'T', 30, 'B'], [18, 'T', 24, 'B']] }, (u, v) => V(X(6), v, u), V(1, 0, 0), C.girder, '#e99a9a', 2);
+        K.truss(g + 'G', { tc: [[0, 0], [6, 3.5], [30, 3.5], [36, 0]], bc: [0, 36], verts: [6, 12, 18, 24, 30], webs: [[6, 'B', 12, 'T'], [12, 'B', 18, 'T'], [24, 'T', 30, 'B'], [18, 'T', 24, 'B']] }, (u, v) => V(X(6), v, u), V(1, 0, 0), C.girder, '#e99a9a', 2);
         [8, 10, 12, 14, 16].forEach(s => {
           const h = s * R, wv = [s, 36 - s], webs = [[s, 'T', 18, 'B'], [18, 'B', 36 - s, 'T']];
           if (h > 2.5) wv.push(18);
@@ -360,6 +360,20 @@
         [[0, 1], [36, -1]].forEach(([z0, s]) => K.box(g + 'Line', V(X(0), 0.15, z0), V(X(18), 10.5 + 0.15, 18), 0.16, 0.16, C.hipline, V(0, 1, 0)));
       };
       hipEnd('hipW', u => u); hipEnd('hipE', u => LEN - u);
+      const ZJ = 18, cjDef = { tc: [[0, 0], [6, 6 * R]], bc: [0, 6], verts: [5.88] };
+      K.truss('cjKey', cjDef, (u, v) => V(u, v, ZJ), V(0, 0, 1), C.jk, '#dccba9');
+      const tcm = K.members(cjDef)[0];
+      K.box('cjTC', V(tcm.a[0], tcm.a[1], ZJ), V(tcm.b[0], tcm.b[1], ZJ), TH + 0.06, CH + 0.06, '#14a3b8', V(0, 0, 1));
+      K.dim('cjRun', V(0, -0.05, ZJ), V(6, -0.05, ZJ), "run 6' = the setback", V(0, -0.9, 0));
+      K.dim('cjRise', V(6.3, 0, ZJ), V(6.3, 3.5, ZJ), "rise 6 × 7/12 = 3.5'", V(1.1, 0, 0));
+      K.label('cjTop', V(2.3, 2.75, ZJ), 'top chord: 6 × 13.89" = 83.35"', 'cyan');
+      K.label('cjGird', V(6.2, 4.15, ZJ), 'hip girder (end-on)', 'red');
+      K.label('cjWall', V(0, -2.1, ZJ), 'end wall', '');
+      K.box('cjStub', V(0, -1.6, ZJ - 1.5), V(0, -1.6, ZJ + 1.5), 0.46, 3.2, C.wall, V(1, 0, 0));
+      [-1, 1].forEach(sd => { const x = 6 + sd * (TH + 0.01) / 2;          /* a short piece of the 2-ply hip girder, seen end-on */
+        K.box('cjGstub', V(x, 3.5 - CH / 2 - 0.02, ZJ - 1.4), V(x, 3.5 - CH / 2 - 0.02, ZJ + 1.4), TH, CH, C.girder, V(1, 0, 0));
+        K.box('cjGstub', V(x, CH / 2, ZJ - 1.4), V(x, CH / 2, ZJ + 1.4), TH, CH, C.girder, V(1, 0, 0));
+        K.box('cjGstub', V(x, CH, ZJ + 1.1), V(x, 3.5 - CH, ZJ + 1.1), TH, CH, '#e99a9a', V(1, 0, 0)); });
       /* hip version commons only run between the hips (x 18–76) */
       /* labels and dimensions */
       const red = 'red';
@@ -420,13 +434,15 @@
             cap: 'The main roof under the valley framing gets <b>2x4 strapping @ 24"</b>, not plywood: plywood there would block airflow and access between the two attics (Quiz 2 #12). For the sheet count the two triangles cancel: use the full area, 36 × 95 + 24 × 8 = 3612 sq ft × 1.1577 ÷ 32 → <b>131 sheets</b> (Quiz 2 #11).' },
           { h: 'CLB rows run the full 95\'', cam: [96, 24, 52, 50, 3, 14], vis: Object.assign({}, gableSet, { wing: 0.15, wingGable: 0.15, clb: 1, clbDiag: 1 }, done), labels: ['clb', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'],
             cap: 'A CLB on a web runs the whole length of the identical trusses. Diagonals go every <b>20\'</b> max: 95 ÷ 20 = 4.75 → 5 spaces → <b>6 diagonals</b> (start with one, end with one). 9 rows × 6 = <b>54</b> (Quiz 2 #5).' },
-          { h: 'If both roofs are hips', cam: [-34, 34, 66, 20, 3, 18], vis: { walls: 1, mainMid: 1, mainKey: 1, wing: 1, wingGable: 1, hipW: 1, hipWJ: 1, hipE: 1, hipEJ: 1, hipWLine: 1, hipELine: 1, ridge: 1, valleys: 1, jacks: 1 },
+          { h: 'If both roofs are hips', cam: [-34, 34, 66, 20, 3, 18], vis: { walls: 1, mainMid: 1, mainKey: 1, wing: 1, wingGable: 1, hipW: 1, hipWG: 1, hipWJ: 1, hipE: 1, hipEG: 1, hipEJ: 1, hipWLine: 1, hipELine: 1, ridge: 1, valleys: 1, jacks: 1 },
             cap: 'Now the main roof ends slope down too. A hip end is built from a <b>hip girder</b> (red, 2 ply), <b>step-down hip trusses</b> with flat tops (yellow), and short <b>jacks</b>. The red lines are the hips.' },
-          { h: 'How long is one hip?', cam: [-26, 46, 60, 10, 3, 22], vis: { walls: 1, mainMid: 0.5, mainKey: 0.5, hipW: 0.35, hipWJ: 0.35, hipWLine: 1, sheathHip: 0.45, wing: 0.3 }, labels: ['hipL', 'hipRun'],
+          { h: 'How long is one hip?', cam: [-26, 46, 60, 10, 3, 22], vis: { walls: 1, mainMid: 0.5, mainKey: 0.5, hipW: 0.35, hipWG: 0.35, hipWJ: 0.35, hipWLine: 1, sheathHip: 0.45, wing: 0.3 }, labels: ['hipL', 'hipRun'],
             cap: 'The hip runs from a corner up to the end of the ridge, at 45° in plan. Run = half the main span = <b>18\'</b>. Length = 18 × 18.38" = 330.9" = <b>27.58\'</b> (Quiz 2 #9). Same unit as the valley: √(17² + 7²) = 18.38".' },
-          { h: 'Girder setback and common jacks', cam: [-24, 18, 30, 5, 2.5, 18], vis: { walls: 1, mainMid: 0.15, mainKey: 0.15, hipW: 1, hipWJ: 1, hipWLine: 0.5 }, labels: ['setback', 'girder', 'cjack'],
+          { h: 'Girder setback and common jacks', cam: [-24, 18, 30, 5, 2.5, 18], vis: { walls: 1, mainMid: 0.15, mainKey: 0.15, hipW: 1, hipWG: 1, hipWJ: 1, hipWLine: 0.5 }, labels: ['setback', 'girder', 'cjack'],
             cap: 'The hip girder sits <b>6\'</b> in from the end wall: the setback. <b>Common jacks</b> span from the end wall to the girder, so their top chord run is 6\': 6 × 13.89" = <b>83.35"</b> (Quiz 2 #10). The corner jacks stop where they meet the hip.' },
-          { h: 'The valley doesn\'t change', cam: [80, 33, 72, 46, 3.5, 30], vis: { walls: 1, mainMid: 1, mainKey: 1, wing: 1, wingGable: 1, hipW: 1, hipWJ: 1, hipE: 1, hipEJ: 1, hipWLine: 1, hipELine: 1, ridge: 1, valleys: 1, jacks: 1 }, labels: ['valley2'],
+          { h: 'One common jack, up close', cam: [3.9, 1.6, 7.0, 3.9, 1.6, 18, 8], vis: { cjStub: 1, cjGstub: 1, hipWJ: 0.05, cjKey: 1, cjTC: 1 }, labels: ['cjRun', 'cjRise', 'cjTop', 'cjGird', 'cjWall'],
+            cap: 'From the side: a <b>common jack</b> sits on the end wall and is hung on the hip girder. Its run is the <b>setback, 6\'</b>. Its top chord (cyan) climbs 6 × 7/12 = 3.5\' over that run, so it\'s <b>6 × 13.89" = 83.35"</b> long (Quiz 2 #10). Same math as a common rafter, just a short run.' },
+          { h: 'The valley doesn\'t change', cam: [80, 33, 72, 46, 3.5, 30], vis: { walls: 1, mainMid: 1, mainKey: 1, wing: 1, wingGable: 1, hipW: 1, hipWG: 1, hipWJ: 1, hipE: 1, hipEG: 1, hipEJ: 1, hipWLine: 1, hipELine: 1, ridge: 1, valleys: 1, jacks: 1 }, labels: ['valley2'],
             cap: 'Hip or gable, the valley only depends on the <b>wing span</b>: run 12\' → 12 × 18.38" = <b>220.6"</b> (Quiz 2 #8).' }
         ]
       };
