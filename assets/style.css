@@ -311,3 +311,6 @@ table.tk td:last-child{font-weight:700;text-align:right;white-space:nowrap;paddi
 .stepper2 .scaps li.now{color:var(--ink);font-size:18px}
 .stepper2 .sbtns{display:flex;gap:8px}.stepper2 .sbtns .btn{flex:1}
 @media (max-width:560px){.qcard .stepper2{margin-left:-14px;margin-right:-14px;border-radius:0;border-left:0;border-right:0}}
+
+.cad figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.stepcap{font:inherit;font-size:14px;font-weight:750;color:#fff;background:var(--red);border:0;border-radius:999px;padding:7px 14px;min-height:36px;cursor:pointer}

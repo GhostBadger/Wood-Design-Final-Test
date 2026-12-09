@@ -36,7 +36,7 @@
   const ansText = q => q.type === 'mc' ? q.choices[q.ans] : (q.unit === '$' ? TG.money(q.ans) : `${TG.fmt(q.ans, 3)} ${q.unit || ''}`);
 
   /* Mark-style drawing for a question */
-  function cadHtml(q) { if (!q.plan || !window.DRAW) return ''; const d = window.DRAW.render(q.plan); if (!d) return ''; return `<figure class="cad" title="Tap to enlarge">${d.svg}<figcaption>Tap the drawing to enlarge</figcaption></figure>`; }
+  function cadHtml(q) { if (!q.plan || !window.DRAW) return ''; const d = window.DRAW.render(q.plan); if (!d) return ''; const can = window.STEPS && window.STEPS.has(q.plan); return `<figure class="cad" title="Tap to enlarge">${d.svg}<figcaption><span>Tap the drawing to enlarge</span>${can ? '<button class="stepcap" type="button">▶ Show me the steps</button>' : ''}</figcaption></figure>`; }
   document.addEventListener('click', e => {
     const f = e.target.closest('.cad'); if (!f || e.target.closest('.zoomer') || f.classList.contains('stepping')) return;
     const z = document.createElement('div'); z.className = 'zoomer'; z.innerHTML = `<button class="btn" id="zx">Close ✕</button><div class="zin">${f.querySelector('svg').outerHTML}</div>`;
@@ -85,9 +85,11 @@
         const canStep = q.plan && window.STEPS && window.STEPS.has(q.plan);
         $('.fb', el).innerHTML = `<div class="verdict ${ok ? 'good' : 'bad'}">${ok ? '✓ Right' : '✗ Not quite'}${ok ? '' : ` · answer: <b>${ansText(q)}</b>`}</div>${canStep ? `<button class="btn stepbtn${ok ? '' : ' primary'}" type="button">▶ Show me the steps on the drawing</button>` : ''}<div class="why">${q.why}</div>${fig(q.fig)}`;
         if (canStep) $('.stepbtn', el).onclick = () => stepMode(el, q);
+        setTimeout(() => { const v = $('.fb .verdict', el); if (v) v.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
       }
       if (opts.onDone) opts.onDone(ok, val);
     };
+    const sc = $('.stepcap', el); if (sc) sc.onclick = ev => { ev.stopPropagation(); stepMode(el, q); };
     if (q.type === 'mc') $$('.choice', el).forEach(b => b.addEventListener('click', () => finish(+b.dataset.i)));
     else { const f = $('form', el); f.addEventListener('submit', e => { e.preventDefault(); const v = $('.num', el).value; if (v.trim() === '') { $('.num', el).focus(); return; } finish(v); }); if (!opts.noFocus) setTimeout(() => { if (window.innerWidth > 700) $('.num', el).focus(); }, 30); }
     return { reveal: () => { $('.fb', el).innerHTML = `<div class="why">${q.why}</div>`; } };
