@@ -151,6 +151,20 @@
     ${T(280, 160, '12" wide', 'sm')}${T(440, 80, '12" long', 'sm', 'start')}${T(180, 104, '1" thick', 'sm', 'end')}
     ${T(300, 20, '1 board foot = 144 cubic inches (nominal sizes)', 'lbb')}`, 'One board foot');
 
+  F.bfteacher = (t = 2, w = 3, len = 8) => {
+    const cu = t * w * 12, bpf = cu / 144, k = 14, bx = 40, by = 150, fw = w * k, fh = t * k + 8, dx = 120, dy = -60;
+    const f = (v, d = 3) => { const s = (+v).toFixed(d); return s.indexOf('.') >= 0 ? s.replace(/\.?0+$/, '') : s; };
+    return svg(600, 230, `
+    <path d="M${bx} ${by} L${bx + fw} ${by + 18} L${bx + fw} ${by + 18 - fh} L${bx} ${by - fh} Z" class="woodf"/>
+    <path d="M${bx} ${by - fh} L${bx + dx} ${by - fh + dy} L${bx + dx + fw} ${by - fh + dy + 18} L${bx + fw} ${by + 18 - fh} Z" class="wood"/>
+    <path d="M${bx + fw} ${by + 18} L${bx + fw + dx} ${by + 18 + dy} L${bx + fw + dx} ${by + 18 - fh + dy} L${bx + fw} ${by + 18 - fh} Z" class="woodf"/>
+    ${T(bx - 10, by - fh / 2 + 4, t + '"', 'lbb', 'end')}${T(bx + fw / 2 - 6, by + 34, w + '"', 'lbb')}${T(bx + fw + dx / 2 + 14, by + 18 + dy / 2 + 22, '12"', 'lbb', 'start')}
+    ${T(250, 50, `${t}" × ${w}" × 12" = ${cu} in³ / ft`, 'lb', 'start')}
+    ${T(250, 92, `${cu} in³ ÷ 144 in³ = ${f(bpf)} BdFt / Ft`, 'lb', 'start')}
+    ${len > 1 ? T(250, 134, `${f(bpf)} BdFt/Ft × ${len} Ft = ${f(bpf * len)} BdFt`, 'lbb', 'start') : ''}
+    ${T(250, 190, '1 BdFt = 144 in³ (12" × 12" × 1")', 'sm', 'start')}`, 'Board feet worked out from one foot of the board');
+  };
+
   F.bc = () => svg(600, 190, (() => {
     let s = `<line x1="40" y1="100" x2="560" y2="100" class="chord"/><rect x="32" y="100" width="16" height="50" class="wall"/><rect x="552" y="100" width="16" height="50" class="wall"/>`;
     for (let i = 1; i < 8; i++) { const x = 40 + i * 65; s += `<circle cx="${x}" cy="92" r="7" class="bcdot"/>`; }

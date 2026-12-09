@@ -179,13 +179,16 @@
 
   /* ---------- lumber $ ---------- */
   ST.lumber = (p) => {
-    const w = +p.size.split('x')[1], per = 2 * w / 12, bf = p.n * p.len * per, pre = bf * (p.price || 0) / 1000;
+    const t = 2, w = +p.size.split('x')[1], cu = t * w * 12, bpf = cu / 144, perPc = bpf * p.len, tot = perPc * p.n, perBf = (p.price || 0) / 1000, pre = tot * perBf, ft = 300 / p.len;
     const out = [
-      { cap: `Board feet per lineal foot: 2 × ${w} ÷ 12 = <b>${f(per, 3)}</b> (nominal size)`, svg: BOX(396, 56, 22, (p.size === '2x3' ? 2.5 : { 4: 3.5, 6: 5.5, 8: 7.25, 10: 9.25, 12: 11.25 }[w]) * 9 + 8) },
-      { cap: `${p.n} × ${p.len}' = ${p.n * p.len} lf × ${f(per, 3)} = <b>${f(bf, 1)} bd ft</b>`, svg: BOX(40, 108, 322, 40) }
+      { cap: `One foot of ${p.size}: ${t}" × ${w}" × 12" = <b>${cu} in³</b>`, svg: BOX(40, 108, Math.max(ft, 14), 40) + T(40 + Math.max(ft, 14) / 2, 100, '1 FT') },
+      { cap: `${cu} in³ ÷ 144 in³ = <b>${f(bpf, 3)} BdFt/Ft</b>`, svg: T(200, 54, `${cu} in³ ÷ 144 = ${f(bpf, 3)} BdFt/Ft`) },
+      { cap: `${f(bpf, 3)} BdFt/Ft × ${p.len} Ft = <b>${f(perPc, 3)} BdFt</b> per piece`, svg: BOX(40, 108, 322, 40) + T(200, 76, `${f(perPc, 3)} BdFt PER PIECE`) },
+      { cap: `${p.n} pcs × ${f(perPc, 3)} BdFt = <b>${f(tot, 2)} BdFt</b>`, svg: T(200, 196, `${f(tot, 2)} BdFt`) }
     ];
-    if (p.price) { out.push({ cap: `× $${p.price} ÷ 1000 = <b>${TG.money(pre)}</b>`, svg: T(200, 196, TG.money(pre)) });
-      if (p.hst) out.push({ cap: `× 1.13 (HST) = <b>${TG.money(pre * 1.13)}</b>`, svg: T(200, 214, `+ HST = ${TG.money(pre * 1.13)}`) }); }
+    if (p.price) { out.push({ cap: `Price = $${p.price} / M BdFt → ${p.price} ÷ 1000 = <b>$${f(perBf, 3)} / BdFt</b>`, svg: T(200, 214, `$${f(perBf, 3)} / BdFt`) });
+      out.push({ cap: `${f(tot, 2)} BdFt × $${f(perBf, 3)} = <b>$${f(pre, 3)}</b>`, svg: T(200, 232, `$${f(pre, 3)}`) });
+      if (p.hst) out.push({ cap: `+ HST × 1.13 = <b>${TG.money(pre * 1.13)}</b>`, svg: T(330, 232, `+ HST = ${TG.money(pre * 1.13)}`, 'stx', 'start') }); }
     return out;
   };
 
@@ -198,7 +201,7 @@
         { cap: `÷ 250 per bag = ${f(p.n * 4 / 250, 2)} → round up = <b>${up(p.n * 4 / 250)} bags</b>`, svg: T(g.x0 + 4 * k, g.y0 + 2 * k + 52, `${up(p.n * 4 / 250)} BAGS`) }]; }
     return [{ cap: 'One sheet = 4\' × 8\' = <b>32 sq ft</b>', svg: BOX(g.x0, g.y0, 8 * k, 4 * k) },
       { cap: `${p.n} × 32 = <b>${p.n * 32} sq ft</b>`, svg: T(g.x0 + 4 * k, g.y0 + 2 * k + 30, `${p.n * 32} sq ft`) },
-      { cap: `× $${p.price} per M sq ft ÷ 1000 = <b>${TG.money(p.n * 32 * p.price / 1000)}</b>`, svg: T(g.x0 + 4 * k, g.y0 + 2 * k + 52, TG.money(p.n * 32 * p.price / 1000)) }];
+      { cap: `Price = $${p.price} / M Sq Ft → ÷ 1000 = $${f(p.price / 1000, 3)} / sq ft × ${p.n * 32} = <b>${TG.money(p.n * 32 * p.price / 1000)}</b>`, svg: T(g.x0 + 4 * k, g.y0 + 2 * k + 52, TG.money(p.n * 32 * p.price / 1000)) }];
   };
 
   /* ---------- gable end rake ---------- */
@@ -277,9 +280,9 @@
   ST.tally = (p, g) => {
     const w = +p.size.split('x')[1], per = 2 * w / 12, keys = Object.keys(p.cnt), lf = keys.reduce((a, l) => a + l * p.cnt[l], 0), bf = lf * per;
     return [
-      { cap: `Lineal feet: ${keys.map(l => `${p.cnt[l]} × ${l}`).join(' + ')} = <b>${lf} lf</b>`, svg: BOX(g.x0 + 60, g.y0 + 24, 7 * g.cw, 30) },
-      { cap: `× ${f(per, 3)} bd ft / lf = <b>${f(bf, 1)} bd ft</b>`, svg: T(g.x0 + 260, g.y0 + 104, `${f(bf, 1)} bd ft`) },
-      { cap: `× $${p.price} ÷ 1000 = <b>${TG.money(bf * p.price / 1000)}</b>`, svg: T(g.x0 + 400, g.y0 + 84, TG.money(bf * p.price / 1000), 'stx', 'start') }
+      { cap: `Lineal feet: ${keys.map(l => `${p.cnt[l]} × ${l}`).join(' + ')} = <b>${lf} Ft</b>`, svg: BOX(g.x0 + 60, g.y0 + 24, 7 * g.cw, 30) },
+      { cap: `One foot of ${p.size}: 2" × ${w}" × 12" = ${2 * w * 12} in³ ÷ 144 = <b>${f(per, 3)} BdFt/Ft</b> → ${lf} × ${f(per, 3)} = <b>${f(bf, 1)} BdFt</b>`, svg: T(g.x0 + 260, g.y0 + 104, `${f(bf, 1)} BdFt`) },
+      { cap: `$${p.price} / M BdFt → $${f(p.price / 1000, 3)} / BdFt × ${f(bf, 1)} = <b>${TG.money(bf * p.price / 1000)}</b>`, svg: T(g.x0 + 400, g.y0 + 84, TG.money(bf * p.price / 1000), 'stx', 'start') }
     ];
   };
 

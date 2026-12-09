@@ -120,13 +120,13 @@
     const [t, w] = LUM[size], bf = n * len * bfPerLf(t, w), pre = bf * price / 1000, ans = r2(pre * 1.13);
     return { topic: 'price', type: 'num', ans, tol: 0.02, unit: '$',
       plan: { k: 'lumber', size, len, n, price, hst: true }, q: `What is the cost of <b>${n} pieces of ${size} × ${len} feet</b> long, at <b>$${price}/M BdFt</b>, <b>including HST</b>?`,
-      why: steps([`Board feet per lineal foot for ${size} = ${t} × ${w} ÷ 12 = ${fmt(bfPerLf(t, w), 4)}`, `${n} × ${len}' = ${n * len} lf × ${fmt(bfPerLf(t, w), 4)} = ${fmt(bf, 2)} bd ft`, `${fmt(bf, 2)} × $${price} ÷ 1000 = ${money(pre)}`, `× 1.13 (HST) = <b>${money(ans)}</b>`]) };
+      fig: ['bfteacher', t, w, len], why: steps([`One foot of ${size}: ${t}" × ${w}" × 12" = <b>${t * w * 12} in³</b>`, `${t * w * 12} in³ ÷ 144 in³ = <b>${fmt(t * w / 12, 3)} BdFt/Ft</b>`, `${fmt(t * w / 12, 3)} BdFt/Ft × ${len} Ft = <b>${fmt(t * w / 12 * len, 3)} BdFt</b> per piece`, `${n} pcs × ${fmt(t * w / 12 * len, 3)} BdFt = <b>${fmt(bf, 2)} BdFt</b>`, `Price: $${price} / M BdFt → ${price} ÷ 1000 = <b>$${fmt(price / 1000, 3)} / BdFt</b>`, `${fmt(bf, 2)} BdFt × $${fmt(price / 1000, 3)} = $${fmt(pre, 3)}`, `+ HST: × 1.13 = <b>${money(ans)}</b>`]) };
   };
   G.plyCost = () => {
     const s = ri(40, 220), p = ri(700, 1250), pre = s * 32 * p / 1000, ans = r2(pre);
     return { topic: 'price', type: 'num', ans, tol: 0.02, unit: '$',
       plan: { k: 'sheet', mode: 'ply', n: s, price: p }, q: `What is the cost of <b>${s} sheets</b> of 4'×8'×1/2" plywood at <b>$${p}/M Sq Ft</b>, <b>before HST</b>?`,
-      why: steps([`${s} sheets × 32 sq ft = ${s * 32} sq ft`, `${s * 32} × $${p} ÷ 1000 = <b>${money(ans)}</b>`]) };
+      why: steps([`One sheet = 4' × 8' = 32 sq ft → ${s} × 32 = <b>${s * 32} sq ft</b>`, `Price: $${p} / M Sq Ft → ${p} ÷ 1000 = <b>$${fmt(p / 1000, 3)} / sq ft</b>`, `${s * 32} sq ft × $${fmt(p / 1000, 3)} = <b>${money(ans)}</b>`]) };
   };
   G.hip = () => {
     const r = ri(4, 12), span = pick([24, 26, 28, 30, 32, 34, 36, 38, 40, 42]), run = span / 2, inches = run * unitHip(r), ans = r2(inches / 12);
@@ -236,7 +236,7 @@
     const dollars = r2(bf * price / 1000);
     return { topic: 'price', type: 'num', ans: dollars, tol: 0.02, unit: '$',
       plan: { k: 'tally', size, cnt, price }, q: `Summary sheet line for <b>${size}</b>: ${Object.keys(cnt).map(l => `<b>${cnt[l]} @ ${l}'</b>`).join(', ')}. Price <b>$${price}/M BdFt</b>. What is the extension (before HST)?`,
-      why: steps([`Lineal feet: ${Object.keys(cnt).map(l => `${cnt[l]} × ${l}`).join(' + ')} = ${lf} lf`, `× ${fmt(bfPerLf(t, w), 4)} bd ft/lf = ${fmt(bf, 1)} bd ft`, `× $${price} ÷ 1000 = <b>${money(dollars)}</b>`, `Building 2: 2350 lf of 2x4 → 1566.7 bd ft × 1.257 = $1,969.30.`]) };
+      why: steps([`Lineal feet: ${Object.keys(cnt).map(l => `${cnt[l]} × ${l}`).join(' + ')} = <b>${lf} Ft</b>`, `One foot of ${size}: ${t}" × ${w}" × 12" = ${t * w * 12} in³ ÷ 144 = <b>${fmt(t * w / 12, 3)} BdFt/Ft</b>`, `${lf} Ft × ${fmt(t * w / 12, 3)} = <b>${fmt(bf, 1)} BdFt</b>`, `$${price} / M BdFt → $${fmt(price / 1000, 3)} / BdFt × ${fmt(bf, 1)} = <b>${money(dollars)}</b>`, `Building 2: 2350 Ft of 2x4 × 0.667 = 1566.7 BdFt × $1.257 = $1,969.30.`]) };
   };
   G.order = () => {
     const r = ri(4, 12), run = pick([5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]), kind = pick(['common', 'jack', 'hip']);

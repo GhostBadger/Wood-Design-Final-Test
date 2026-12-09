@@ -89,8 +89,8 @@
       why: S(['Snow collapses from Ontario to Nova Scotia all had the same cause:', '<b>no diagonal bracing</b> on the CLBs (everyone assumed someone else designed it).']) },
     { id: 'q3-7', topic: 'diag', type: 'num', ans: 190, tol: 0, unit: 'pieces', src: 'Quiz 3 #7', q: 'A common truss requires <b>10 rows</b> of continuous lateral web bracing. The building is <b>159-10-8</b> long. How many <b>16 foot 2x4s</b> should you include in your quote for <b>all</b> required bracing?',
       why: S(['159-10-8 = 159\' 10 1/2" = 159.875\'', 'CLBs: 10 × 159.875 = 1598.75 lf ÷ 16 = 99.9 → <b>100</b>', 'Diagonals: 159.875 ÷ 20 = 7.99 → 8, + 1 = 9 per row × 10 = <b>90</b>', '100 + 90 = <b>190</b>']) },
-    { id: 'q3-8', topic: 'price', type: 'num', ans: 1584.06, tol: 0.02, unit: '$', src: 'Quiz 3 #8', q: 'What is the cost of <b>284 pieces of 2x3 × 8 feet</b> long, at <b>$1234/M BdFt</b>, including HST?',
-      why: S(['2x3 = 2 × 3 ÷ 12 = 0.5 bd ft per lf', '284 × 8 = 2272 lf × 0.5 = 1136 bd ft', '1136 × 1234 ÷ 1000 = $1,401.82', '× 1.13 = <b>$1,584.06</b>']) },
+    { id: 'q3-8', topic: 'price', type: 'num', ans: 1584.06, tol: 0.02, unit: '$', src: 'Quiz 3 #8', q: 'What is the cost of <b>284 pieces of 2x3 × 8 feet</b> long, at <b>$1234/M BdFt</b>, including HST?', fig: ['bfteacher', 2, 3, 8],
+      why: S(['One foot of 2x3: 2" × 3" × 12" = <b>72 in³</b>', '72 in³ ÷ 144 in³ = <b>0.5 BdFt/Ft</b>', '0.5 BdFt/Ft × 8 Ft = <b>4 BdFt</b> per piece', '284 pcs × 4 BdFt = <b>1136 BdFt</b>', 'Price = $1234 / M BdFt → 1234 ÷ 1000 = <b>$1.234 / BdFt</b>', '1136 BdFt × $1.234 = <b>$1401.824</b>', '+ HST × 1.13 = <b>$1,584.06</b>']) },
     { id: 'q3-9', topic: 'bear', type: 'mc', src: 'Quiz 3 #9', img: 'qT1F-hanger', full: 'q3-T1F', q: 'Refer to <b>drawing T1F</b>. What is the <b>total factored load</b> and the <b>required bearing width</b> used to choose a hanger?',
       choices: ['2286 lb / 0-2-8', '2382 lb / 0-5-8', '1594 lb / 0-2-8', '2286 lb / 0-5-8'], ans: 0,
       why: S(['Bearings box, joint K says <b>HANGER BY OTHERS</b>', 'Factored vertical reaction at K = <b>2286 lb</b>', 'MIN. SEAT SIZE = <b>2-8</b> = 0-2-8 (2 1/2")']) },
@@ -178,7 +178,7 @@
     { id: 'c-hclip', topic: 'area', type: 'mc', q: 'How many H-clips per sheet of 1/2" plywood on trusses at 24" o.c.?', choices: ['4', '2', '6', '8'], ans: 0, why: S(['<b>4 per sheet</b>, sold 250 per bag.', 'Building 1: 175 × 4 = 700 → 3 bags. Building 2: 140 × 4 = 560 → 3 bags.']) },
     { id: 'c-ridge2', topic: 'geo', type: 'mc', q: 'In conventional valley framing, how deep is the ridge board compared with the rafters?', choices: ['2" deeper (2x10 ridge for 2x8 rafters)', 'Same size', '2" shallower', 'Always 2x12'], ans: 0, why: S(['Ridge board is one size up: 2x8 rafters → <b>2x10</b> ridge (full bearing for the plumb cut).', 'Valley boards: 2x12 laid flat (Building 1).']) },
     { id: 'c-lookout', topic: 'fascia', type: 'mc', q: 'Building 1 has a 16" overhang. How long is each lookout?', choices: ['14 1/2" (overhang − 1 1/2")', '16"', '24"', '17 1/2"'], ans: 0, why: S(['Lookout = overhang − 1 1/2" (the fascia thickness) = <b>14 1/2"</b>, at 24" o.c.', 'Building 1: 168\' ÷ 2 = 84 → assume 90 × 14.5" = 110\' → 10 pcs 2x6x12.']) },
-    { id: 'c-bf8', topic: 'price', type: 'num', ans: 1.333, tol: 0.002, unit: 'bd ft/lf', q: 'How many board feet are in <b>one lineal foot of 2x8</b>?', why: S(['2 × 8 ÷ 12 = <b>1.333</b>']), fig: 'bf' },
+    { id: 'c-bf8', topic: 'price', type: 'num', ans: 1.333, tol: 0.002, unit: 'bd ft/lf', q: 'How many board feet are in <b>one lineal foot of 2x8</b>?', why: S(['One foot of 2x8: 2" × 8" × 12" = <b>192 in³</b>', '192 in³ ÷ 144 in³ = <b>1.333 BdFt/Ft</b>']), fig: ['bfteacher', 2, 8, 1] },
     { id: 'c-hst', topic: 'price', type: 'num', ans: 7933.49, tol: 0.02, unit: '$', q: 'Building 2 subtotal is <b>$7,020.79</b>. What is the total with HST (13%)?', why: S(['7020.79 × 1.13 = <b>$7,933.49</b> (HST $912.70)']) },
 
     /* ---- "You are on site" scenarios (Mark's test style: one definitive answer) ---- */
@@ -291,9 +291,10 @@
       { h: 'Gable end sheathing (OSB)', body: '<ul><li>Triangle: half base = height × 12 ÷ rise.</li><li>Area = half base × height (per gable).</li><li>Building 1 main: 17.24\' high, 8/12 → 25.86\' → 445.8 sq ft × 2 gables; small: 15.86 × 10.57 = 167.6 → 1060 + 5% = 1113 ÷ 32 = <b>35 sheets 7/16" OSB</b>.</li></ul>' }
     ], check: ['fa-5', 'fb-4', 'q2-11', 'c-hclip'] },
 
-    { id: 'L12', topic: 'price', title: 'Pricing: board feet & sheet goods', mins: 6, cards: [
-      { h: 'Board feet', fig: 'bf', body: '<ul><li>BF per lineal foot = thickness × width ÷ 12 (nominal).</li></ul><table class="mini"><tr><th>Size</th><td>2x3</td><td>2x4</td><td>2x6</td><td>2x8</td><td>2x10</td><td>2x12</td></tr><tr><th>BF / lf</th><td>0.5</td><td>0.667</td><td>1</td><td>1.333</td><td>1.667</td><td>2</td></tr></table>' },
-      { h: 'Dollars', body: '<ol class="steps"><li>Pieces × length = lineal feet</li><li>× BF per lf = board feet</li><li>× $ per M BdFt ÷ 1000</li><li>× 1.13 if "including HST"</li></ol><p>Quiz 3 #8: 284 × 8 = 2272 × 0.5 = 1136 BF × 1.234 = 1401.82 × 1.13 = <b>$1,584.06</b>.</p><p>Plywood: sheets × 32 sq ft × $ per M SqFt ÷ 1000. (140 × 32 × 0.949 = $4,251.52)</p>' }
+    { id: 'L12', topic: 'price', title: 'Pricing: board feet & sheet goods (Mark\'s way)', mins: 7, cards: [
+      { h: 'Board feet: start with one foot of the board', fig: ['bfteacher', 2, 3, 8], body: '<ol class="steps"><li>Draw one foot of it: 2" × 3" × 12" = <b>72 in³</b></li><li>One board foot is <b>144 in³</b> (12" × 12" × 1"): 72 ÷ 144 = <b>0.5 BdFt/Ft</b></li><li>× the length: 0.5 BdFt/Ft × 8 Ft = <b>4 BdFt</b> per piece</li></ol><table class="mini"><tr><th>Size</th><td>2x3</td><td>2x4</td><td>2x6</td><td>2x8</td><td>2x10</td><td>2x12</td></tr><tr><th>in³ per ft</th><td>72</td><td>96</td><td>144</td><td>192</td><td>240</td><td>288</td></tr><tr><th>BdFt / Ft</th><td>0.5</td><td>0.667</td><td>1</td><td>1.333</td><td>1.667</td><td>2</td></tr></table>', test: 'Show it his way: in³ per foot → ÷ 144 → BdFt/Ft → × length → × pieces. Nominal sizes (2" × 3"), not actual.' },
+      { h: 'Then dollars', body: '<ol class="steps"><li>284 pcs × 4 BdFt = <b>1136 BdFt</b></li><li>Price = $1234 / M BdFt → 1234 ÷ 1000 = <b>$1.234 / BdFt</b></li><li>1136 BdFt × $1.234 = <b>$1401.824</b></li><li>+ HST × 1.13 = <b>$1,584.06</b></li></ol><p>That\'s Quiz 3 #8, exactly as Mark did it on the board.</p>' },
+      { h: 'Sheet goods and the summary sheet', body: '<ul><li>Plywood: sheets × 32 sq ft. $949 / M Sq Ft → <b>$0.949 / sq ft</b>. (140 × 32 = 4480 sq ft × $0.949 = $4,251.52)</li><li>Summary sheet: Total Ft × BdFt/Ft = Total BdFt × $ per BdFt = Extension. (2350 Ft of 2x4 × 0.667 = 1566.7 BdFt × $1.257 = $1,969.30)</li><li>Add the extensions, then HST × 1.13.</li></ul>' }
     ], check: ['q3-8', 'c-bf8', 'c-hst'] }
   ];
 
@@ -407,8 +408,11 @@
     ['est', 'Sheathing waste?', 'None unless told', 'Quizzes: "no waste". Building 1 added 5%.'],
     ['est', 'HST?', '13% (× 1.13)', ''],
     ['est', 'Lumber stock lengths?', '8, 10, 12, 14, 16, 18, 20\'', ''],
-    ['est', 'Board feet per lineal foot of 2x4?', '0.667', '2x3 0.5 · 2x6 1 · 2x8 1.333 · 2x10 1.667 · 2x12 2'],
-    ['est', 'Board feet per lineal foot of 2x8?', '1.333', 'thickness × width ÷ 12'],
+    ['est', 'One board foot = how many cubic inches?', '144 in³', '12" × 12" × 1".'],
+    ['est', 'One foot of 2x3 in cubic inches, and in BdFt?', '72 in³ = 0.5 BdFt', '2" × 3" × 12" = 72 in³ ÷ 144 (Mark\'s board example).'],
+    ['est', 'Board feet per lineal foot of 2x4?', '0.667', '2" × 4" × 12" = 96 in³ ÷ 144. (2x3 0.5 · 2x6 1 · 2x8 1.333 · 2x10 1.667 · 2x12 2)'],
+    ['est', '$1234 / M BdFt = how much per board foot?', '$1.234 / BdFt', '÷ 1000 first, then × the board feet.'],
+    ['est', 'Board feet per lineal foot of 2x8?', '1.333', '2" × 8" × 12" = 192 in³ ÷ 144.'],
     ['est', 'Price "per M BdFt" means?', 'per 1,000 board feet', 'So $ = bd ft × price ÷ 1000.'],
     ['est', 'Unit length base: common rafter? hip/valley?', '12" and 17"', 'Hip/valley: 12" run diagonally = 16.97" ≈ 17".'],
     ['est', 'Slope multiplier =', 'common unit length ÷ 12', '7/12 → 1.1577 · 12/12 → 1.414'],

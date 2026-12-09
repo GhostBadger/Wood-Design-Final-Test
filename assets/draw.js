@@ -156,7 +156,7 @@
 
   /* One piece of lumber with its section. p: size, len, n */
   K.lumber = p => {
-    const t = 1.5, wv = ACT[p.size] || 3.5, x0 = 40, y0 = 120, Lp = 300, hh = 26, dx = 22, dy = -12, H = 220;
+    const t = 1.5, wv = ACT[p.size] || 3.5, x0 = 40, y0 = 120, Lp = 300, hh = 26, dx = 22, dy = -12, H = 246;
     let b = PG([[x0, y0], [x0 + Lp, y0], [x0 + Lp + dx, y0 + dy], [x0 + dx, y0 + dy]], 'woodl') + R(x0, y0, Lp, hh, 'wood') + PG([[x0 + Lp, y0], [x0 + Lp + dx, y0 + dy], [x0 + Lp + dx, y0 + dy + hh], [x0 + Lp, y0 + hh]], 'woodf');
     b += dimH(x0, x0 + Lp, y0 + hh + 22, fi(p.len), y0 + hh, y0 + hh) + T(x0 + Lp / 2, y0 - 26, `× ${p.n} PCS`, 'dt');
     const k = 9, sx = 400, sy = 60;
