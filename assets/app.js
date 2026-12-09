@@ -468,7 +468,7 @@
       return;
     }
     app.innerHTML = `<div class="lhead"><a href="#three" class="back">← 3D models</a><span></span></div><div id="v3host"></div>`;
-    try { await window.VIZ.mount($('#v3host'), id, +step || 0); } catch (e) { $('#v3host').innerHTML = '<p>This model couldn\'t start on this device (it needs WebGL). Try another browser.</p>'; }
+    try { await window.VIZ.mount($('#v3host'), id, +step || 0); } catch (e) { $('#v3host').innerHTML = `<p>${/webgl/i.test(String(e && e.message)) ? 'This browser has 3D graphics (WebGL) turned off, so the model can\'t draw. Chrome on your phone or laptop will show it.' : 'This model couldn\'t start: ' + esc(String(e && e.message))}</p>`; }
   };
   /* Open a 3D model over the current question, then come back to it */
   function open3D(id, step) {
@@ -480,7 +480,7 @@
     const onEsc = e => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onEsc);
     $('[data-x]', ov).onclick = close;
-    loadViz().then(() => window.VIZ.mount($('.v3host', ov), id, step || 0)).catch(() => { $('.v3host', ov).innerHTML = '<p>The 3D model didn\'t load. Check your connection.</p>'; });
+    loadViz().then(() => window.VIZ.mount($('.v3host', ov), id, step || 0)).catch(e => { $('.v3host', ov).innerHTML = `<p>${/webgl/i.test(String(e && e.message)) ? 'This browser has 3D graphics (WebGL) turned off, so the model can\'t draw.' : 'The 3D model didn\'t load. Check your connection.'}</p>`; });
   }
   /* which questions have a 3D explanation: [scene, step] */
   const Q3D = { 'q2-1': ['quiz2', 5], 'q2-3': ['quiz2', 3], 'q2-4': ['quiz2', 6], 'q2-5': ['quiz2', 8], 'q2-8': ['quiz2', 12], 'q2-9': ['quiz2', 10], 'q2-10': ['quiz2', 11], 'q2-11': ['quiz2', 7], 'q2-12': ['quiz2', 7],
