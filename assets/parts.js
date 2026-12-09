@@ -203,10 +203,10 @@
       ['SEAL', 'Engineer\'s seal', 'Covers that one truss as an individual component, based on what others provided. Not the roof system.']
     ] },
     { id: 'roles', title: 'Who does what', sub: 'Roles and responsibilities on a truss roof', quiz: ['q3-2', 'c-who-seal', 'c-who-verify', 'c-who-lumber', 'c-who-clb', 'c-who-hanger', 's-nobody', 'b1-A3'], cards: [
-      ['BUILDING DESIGNER', 'Building designer', 'Architect / engineer of record. Specifies the permanent bracing (incl. diagonals), verifies loads, supports and dimensions, and fixes undersized bearings.'],
-      ['TRUSS DESIGNER', 'Truss designer (engineer)', 'Designs and seals each truss as a component. Shows which webs get CLBs, and the DBS, on each drawing.'],
-      ['MANUFACTURER', 'Truss manufacturer (fabricator)', 'Builds and delivers the trusses, and supplies the hangers with them.'],
-      ['CONTRACTOR', 'Contractor (framer)', 'Installs the trusses and the bracing, and buys the bracing lumber.']
+      ['BUILDING DESIGNER', 'Building designer', 'Architect / engineer of record. Specifies the permanent bracing (incl. diagonals), verifies loads, supports and dimensions, and fixes undersized bearings. Why: the only one who sees the whole building, so whole-roof bracing and the bearing under the trusses are theirs.'],
+      ['TRUSS DESIGNER', 'Truss designer (engineer)', 'Designs and seals each truss as a component. Shows which webs get CLBs, and the DBS, on each drawing. Why: the design checks one truss at a time, so it can say which webs need CLBs but not how the whole roof is braced.'],
+      ['MANUFACTURER', 'Truss manufacturer (fabricator)', 'Builds and delivers the trusses, and supplies the hangers with them. Why: they built the trusses, so the sealed drawings, the layout and the hangers sized for those connections ship with them.'],
+      ['CONTRACTOR', 'Contractor (framer)', 'Installs the trusses and the bracing, and buys the bracing lumber. Why: they\'re on site framing the roof, and bracing is ordinary 2x4 that goes in as they build.']
     ] }
   ];
 

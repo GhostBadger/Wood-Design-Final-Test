@@ -83,6 +83,25 @@
     <rect x="280" y="196" width="196" height="50" rx="10" class="good"/>${T(378, 218, 'CLB + diagonals', 'lbb')}${T(378, 238, 'diagonals @ 20\'', 'sm')}
     <rect x="484" y="196" width="112" height="50" rx="10" class="good"/>${T(540, 218, 'T or I', 'lbb')}${T(540, 238, '< 3 → T', 'sm')}`, 'Which brace to use');
 
+  /* who is responsible: each player only answers for what they can see */
+  F.roleswhy = () => {
+    const rows = [
+      ['the plans', 'Truss fabricator', 'Does: lays out trusses, picks loads', 'Why: software can\'t run without loads'],
+      ['one truss', 'Truss engineer', 'Does: seals each truss, marks CLBs', 'Why: the math is one truss at a time'],
+      ['whole building', 'Building designer', 'Does: verifies, diagonals, bearing', 'Why: only one who sees the whole roof'],
+      ['the factory', 'Truss manufacturer', 'Does: ships trusses, drawings, hangers', 'Why: built them, so the papers ship too'],
+      ['the site', 'Contractor (framer)', 'Does: buys + installs bracing lumber', 'Why: they frame it; bracing is just 2x4']];
+    let b = '';
+    rows.forEach(([sees, who, does, why], i) => {
+      const y = 6 + i * 104, pw = Math.round((sees.length + 5) * 9.6 + 22);
+      b += `<rect x="6" y="${y}" width="428" height="94" rx="10" class="bx"/>`;
+      b += `<rect x="${426 - pw}" y="${y + 9}" width="${pw}" height="26" rx="13" class="good"/>${T(426 - pw / 2, y + 28, `sees ${sees}`, 'smb')}`;
+      b += `${T(18, y + 29, `${i + 1}. ${who}`, 'lbb', 'start')}${T(18, y + 58, does, 'sm', 'start')}${T(18, y + 82, why, 'sm', 'start')}`;
+      if (i < rows.length - 1) b += `<path d="M40 ${y + 94} V ${y + 104}" class="arrow"/>`;
+    });
+    return svg(440, 524, b, 'Who is responsible, and why: each one answers only for what they can see').replace('<svg ', '<svg class="tall" ');
+  };
+
   F.plies = () => svg(600, 230, (() => {
     let s = ''; const x0 = 200, w = 40;
     for (let i = 0; i < 4; i++) s += `<rect x="${x0 + i * w}" y="40" width="${w - 2}" height="150" class="wood"/>`;

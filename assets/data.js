@@ -243,6 +243,7 @@
 
     { id: 'L3', topic: 'roles', title: 'Who is responsible for what', mins: 5, cards: [
       { h: 'Five players, five jobs', body: '<div class="roles"><div><b>Truss fabricator</b><span>lays out the trusses and picks the loads (often a co-op student)</span></div><div><b>Truss designer / engineer</b><span>seals each truss <i>as an individual component</i>; prints where CLBs go</span></div><div class="hl"><b>Building designer</b><span>verifies dimensions, supports, loads; designs the <b>permanent bracing incl. diagonals</b>; fixes undersized bearing</span></div><div><b>Contractor / framer</b><span>buys and installs all bracing lumber; installs to the drawings</span></div><div><b>Truss manufacturer</b><span>ships trusses, sealed drawings, layout, hangers</span></div></div>', test: 'Quiz 3 #2 answer: <b>Building Designer</b> specifies the size and spacing of the CLB diagonal bracing.' },
+      { h: 'Why each one does only that job', fig: 'roleswhy', body: '<p><b>Each one answers only for what they can see.</b></p><ul><li>The truss engineer sees <b>one truss</b> → can mark the CLBs on it, but can\'t design diagonals that tie the whole roof together.</li><li>The building designer sees the <b>whole building</b> → checks what others picked, designs the diagonals, fixes the bearing (the wall under the truss).</li></ul>', real: 'On a real job the fabricator (the truss tech doing the layout) and the manufacturer usually work for the same truss company. Mark counts them as two jobs: laying out vs making and shipping.' },
       { h: 'Why it matters: the collapses', body: '<ul><li>Heavy wet snow took down dozens of truss roofs from Ontario to Nova Scotia.</li><li>Same cause every time: <b>no diagonal bracing</b>.</li><li>Building engineers assumed the truss engineer did it. TPIC puts it on the <b>building designer</b>.</li></ul>', real: 'Mark: an engineer\'s seal on a truss drawing should not, by itself, make you sleep better. It covers one truss, using loads someone else picked.' }
     ], check: ['q3-2', 'c-who-verify', 'c-who-lumber', 'c-who-seal', 'c-who-clb', 'c-who-layout'] },
 
@@ -460,6 +461,21 @@
       ['1:30', 'Pack: calculator, pencils, your truss drawings and notes (if allowed, like Test 2). Arrive early.', '']
     ]]
   ];
+
+  /* why each player owns that job: shown under every "who" answer */
+  const WHY_THEM = {
+    'q3-2': 'The building designer is the only one who sees the whole roof as one system. The truss engineer sees one truss at a time.',
+    'c-who-seal': 'The engineer\'s calculations check that one truss, using loads, spans and supports someone else picked. Nothing beyond that truss is in them.',
+    'c-who-verify': 'The fabricator picked those numbers from the plans. Only the building designer knows what the building really is and what loads it carries.',
+    'c-who-lumber': 'They\'re on site framing the roof, and bracing is ordinary 2x4 that goes in as they build. The truss company only delivers trusses and hangers.',
+    'c-who-clb': 'The truss design works out the force in every web of that truss, so it knows which webs are squeezed and long enough to buckle.',
+    'c-who-hanger': 'Each hanger has to carry the load the truss design worked out at that connection, so the truss company picks it and ships it with the trusses.',
+    's-nobody': 'The truss engineer only sees one truss, so they can\'t design bracing that ties the whole roof together. That\'s the building designer\'s job.',
+    'c-who-layout': 'They turn the building plans into trusses, and the design software can\'t run without loads, so they enter them. That\'s why the building designer has to verify them.',
+    'c-who-ship': 'They built the trusses, so the proof of the design (sealed drawings), the map of where each one goes (layout) and the hangers for those connections ship with them.',
+    'c-who-assume': 'The truss engineer only sees one truss, so the diagonals were never theirs to design. The building designer has to, and assumed someone else had.'
+  };
+  Q.forEach(q => { if (WHY_THEM[q.id]) q.why += `<p class="whythem"><b>Why them:</b> ${WHY_THEM[q.id]}</p>`; });
 
   root.DATA = { TOPICS, REVIEW, Q, LESSONS, TAKEOFF, PLAN, MEMO, MEMO_CATS,
     QUIZZES: {

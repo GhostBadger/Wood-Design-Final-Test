@@ -458,3 +458,5 @@ details.rev .verdict{font-size:16px;font-weight:700;margin:8px 0 6px;padding:6px
 .redtxt{color:var(--red)}
 .btn.ptq{width:100%}
 .btn.prac{display:block;width:100%;margin:12px 0 0;text-align:center;font-weight:700}
+.whythem{margin:10px 0 0;padding:8px 10px;border-left:3px solid var(--ok,#2e7d32);background:color-mix(in srgb,var(--ok,#2e7d32) 8%,transparent);border-radius:6px}
+.fig svg.tall{max-height:none;max-width:520px}
