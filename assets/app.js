@@ -38,12 +38,31 @@
   /* Mark-style drawing for a question */
   function cadHtml(q) { if (!q.plan || !window.DRAW) return ''; const d = window.DRAW.render(q.plan); if (!d) return ''; return `<figure class="cad" title="Tap to enlarge">${d.svg}<figcaption>Tap the drawing to enlarge</figcaption></figure>`; }
   document.addEventListener('click', e => {
-    const f = e.target.closest('.cad'); if (!f || e.target.closest('.zoomer')) return;
+    const f = e.target.closest('.cad'); if (!f || e.target.closest('.zoomer') || f.classList.contains('stepping')) return;
     const z = document.createElement('div'); z.className = 'zoomer'; z.innerHTML = `<button class="btn" id="zx">Close ✕</button><div class="zin">${f.querySelector('svg').outerHTML}</div>`;
     document.body.appendChild(z); document.body.style.overflow = 'hidden';
     const close = () => { z.remove(); document.body.style.overflow = ''; };
     z.querySelector('#zx').onclick = close; z.addEventListener('click', ev => { if (ev.target === z) close(); });
   });
+  /* Step-through on the question's drawing */
+  function stepMode(el, q) {
+    const b = window.STEPS.build(q.plan); if (!b) return;
+    const figEl = $('.cad', el); if (!figEl) return;
+    figEl.innerHTML = b.svg; figEl.classList.add('stepping');
+    const svgEl = figEl.querySelector('svg');
+    svgEl.insertAdjacentHTML('beforeend', b.steps.map((st, i) => `<g class="st" data-s="${i + 1}">${st.svg}</g>`).join(''));
+    let panel = $('.stepper2', el); if (panel) panel.remove();
+    panel = document.createElement('div'); panel.className = 'stepper2'; figEl.after(panel);
+    let k = 1; const n = b.steps.length;
+    const show = () => {
+      $$('.st', svgEl).forEach(g => { const i = +g.dataset.s; g.classList.toggle('on', i <= k); g.classList.toggle('now', i === k); });
+      panel.innerHTML = `<div class="scount">Step ${k} of ${n}</div><ol class="scaps">${b.steps.slice(0, k).map((st, i) => `<li class="${i === k - 1 ? 'now' : ''}">${st.cap}</li>`).join('')}</ol>
+        <div class="sbtns"><button class="btn" type="button" data-d="-1" ${k === 1 ? 'disabled' : ''}>◀ Back</button><button class="btn primary" type="button" data-d="1">${k === n ? 'Replay ↺' : 'Next ▶'}</button></div>`;
+      $$('.sbtns button', panel).forEach(btn => btn.onclick = ev => { ev.stopPropagation(); const d = +btn.dataset.d; k = d > 0 && k === n ? 1 : Math.max(1, Math.min(n, k + d)); show(); });
+    };
+    show();
+    figEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   /* Render one question into el. opts: {onDone(ok), deferred (mock: no feedback), label} */
   function renderQ(el, q, opts = {}) {
     const order = q.type === 'mc' ? shuffle(q.choices.map((c, i) => i)) : null;
@@ -63,7 +82,9 @@
       else { const inp = $('.num', el); inp.disabled = true; inp.classList.add(ok ? 'right' : 'wrong'); $('.numrow button', el).disabled = true; }
       const im = $('.crop img', el); if (im) { im.src = im.dataset.a; im.parentNode.href = im.dataset.a; }
       if (!opts.deferred) {
-        $('.fb', el).innerHTML = `<div class="verdict ${ok ? 'good' : 'bad'}">${ok ? '✓ Right' : '✗ Not quite'}${ok ? '' : ` · answer: <b>${ansText(q)}</b>`}</div><div class="why">${q.why}</div>${fig(q.fig)}`;
+        const canStep = q.plan && window.STEPS && window.STEPS.has(q.plan);
+        $('.fb', el).innerHTML = `<div class="verdict ${ok ? 'good' : 'bad'}">${ok ? '✓ Right' : '✗ Not quite'}${ok ? '' : ` · answer: <b>${ansText(q)}</b>`}</div>${canStep ? `<button class="btn stepbtn${ok ? '' : ' primary'}" type="button">▶ Show me the steps on the drawing</button>` : ''}<div class="why">${q.why}</div>${fig(q.fig)}`;
+        if (canStep) $('.stepbtn', el).onclick = () => stepMode(el, q);
       }
       if (opts.onDone) opts.onDone(ok, val);
     };
@@ -71,6 +92,7 @@
     else { const f = $('form', el); f.addEventListener('submit', e => { e.preventDefault(); const v = $('.num', el).value; if (v.trim() === '') { $('.num', el).focus(); return; } finish(v); }); if (!opts.noFocus) setTimeout(() => { if (window.innerWidth > 700) $('.num', el).focus(); }, 30); }
     return { reveal: () => { $('.fb', el).innerHTML = `<div class="why">${q.why}</div>`; } };
   }
+  window.__renderQ = (el, q) => renderQ(el, q, {});
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
   /* ---------------- views ---------------- */

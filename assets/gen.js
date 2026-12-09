@@ -65,7 +65,7 @@
   G.mult = () => {
     const r = ri(3, 12), m = r4(mult(r));
     return { topic: 'area', type: 'num', ans: m, tol: 0.002, unit: '',
-      plan: { k: 'tri', r, b: 12 }, q: `What is the <b>slope multiplier</b> (sloped length ÷ horizontal length) for a <b>${r}/12</b> roof? (4 decimals)`,
+      plan: { k: 'tri', r, b: 12, ask: 'mult' }, q: `What is the <b>slope multiplier</b> (sloped length ÷ horizontal length) for a <b>${r}/12</b> roof? (4 decimals)`,
       why: steps([`Common unit length = √(12² + ${r}²) = ${fmt(unitCommon(r), 3)}"`, `Multiplier = ${fmt(unitCommon(r), 3)} ÷ 12 = <b>${fmt(m, 4)}</b>`, `Use it for roof area (shadow area × multiplier) and rake lengths.`]) };
   };
   G.sheets = () => {
@@ -79,7 +79,7 @@
     const r = pick([6, 7, 8, 9, 10, 12]), A = pick([1200, 1600, 2000, 2500, 3000]);
     const m = mult(r), s0 = A * m / 32, ans = up(up(s0) * 1.05);
     return { topic: 'area', type: 'num', ans, tol: 0, unit: 'sheets',
-      plan: { k: 'area', A, r, roof: 'gable' }, q: `Shadow area <b>${A.toLocaleString()} sq ft</b>, pitch <b>${r}/12</b>. Like Building 1, <b>add 5% waste</b>. How many 4'×8' sheets do you order?`,
+      plan: { k: 'area', A, r, roof: 'gable', waste: true }, q: `Shadow area <b>${A.toLocaleString()} sq ft</b>, pitch <b>${r}/12</b>. Like Building 1, <b>add 5% waste</b>. How many 4'×8' sheets do you order?`,
       why: steps([`Sloped area = ${A} × ${fmt(m, 4)} = ${fmt(A * m, 1)} sq ft`, `÷ 32 = ${fmt(s0, 2)} → ${up(s0)} sheets`, `× 1.05 = ${fmt(up(s0) * 1.05, 2)} → round up = <b>${ans}</b>`, `Only add waste when the question (or assignment) says so. The quizzes say "no waste".`]) };
   };
   G.hclips = () => {
@@ -119,13 +119,13 @@
     const size = pick(['2x3', '2x4', '2x4', '2x6', '2x8', '2x10', '2x12']), len = pick([8, 10, 12, 14, 16, 18, 20]), n = ri(20, 400), price = ri(950, 1450);
     const [t, w] = LUM[size], bf = n * len * bfPerLf(t, w), pre = bf * price / 1000, ans = r2(pre * 1.13);
     return { topic: 'price', type: 'num', ans, tol: 0.02, unit: '$',
-      plan: { k: 'lumber', size, len, n }, q: `What is the cost of <b>${n} pieces of ${size} × ${len} feet</b> long, at <b>$${price}/M BdFt</b>, <b>including HST</b>?`,
+      plan: { k: 'lumber', size, len, n, price, hst: true }, q: `What is the cost of <b>${n} pieces of ${size} × ${len} feet</b> long, at <b>$${price}/M BdFt</b>, <b>including HST</b>?`,
       why: steps([`Board feet per lineal foot for ${size} = ${t} × ${w} ÷ 12 = ${fmt(bfPerLf(t, w), 4)}`, `${n} × ${len}' = ${n * len} lf × ${fmt(bfPerLf(t, w), 4)} = ${fmt(bf, 2)} bd ft`, `${fmt(bf, 2)} × $${price} ÷ 1000 = ${money(pre)}`, `× 1.13 (HST) = <b>${money(ans)}</b>`]) };
   };
   G.plyCost = () => {
     const s = ri(40, 220), p = ri(700, 1250), pre = s * 32 * p / 1000, ans = r2(pre);
     return { topic: 'price', type: 'num', ans, tol: 0.02, unit: '$',
-      plan: { k: 'sheet', mode: 'ply', n: s }, q: `What is the cost of <b>${s} sheets</b> of 4'×8'×1/2" plywood at <b>$${p}/M Sq Ft</b>, <b>before HST</b>?`,
+      plan: { k: 'sheet', mode: 'ply', n: s, price: p }, q: `What is the cost of <b>${s} sheets</b> of 4'×8'×1/2" plywood at <b>$${p}/M Sq Ft</b>, <b>before HST</b>?`,
       why: steps([`${s} sheets × 32 sq ft = ${s * 32} sq ft`, `${s * 32} × $${p} ÷ 1000 = <b>${money(ans)}</b>`]) };
   };
   G.hip = () => {
@@ -138,25 +138,25 @@
     const r = ri(4, 12), wing = pick([16, 18, 20, 22, 24, 26, 28, 30]), run = wing / 2, inches = run * unitHip(r), inIn = pick([true, false]);
     const ans = inIn ? Math.round(inches * 10) / 10 : r2(inches / 12);
     return { topic: 'geo', type: 'num', ans, tol: inIn ? 0.06 : 0.011, unit: inIn ? 'in' : 'ft',
-      plan: { k: 'bldg', main: wing + 12, len: 2 * wing + 36, wing, wl: 10, r, roof: 'gable' }, q: `A wing with trusses spanning <b>${wing}'</b> meets a bigger roof. Both are <b>${r}/12</b>, no overhangs. How long is <b>one valley</b>? (${inIn ? 'inches, 1 decimal' : 'feet, 2 decimals'})`,
+      plan: { k: 'bldg', main: wing + 12, len: 2 * wing + 36, wing, wl: 10, r, roof: 'gable', ask: inIn ? 'valleyIn' : 'valley' }, q: `A wing with trusses spanning <b>${wing}'</b> meets a bigger roof. Both are <b>${r}/12</b>, no overhangs. How long is <b>one valley</b>? (${inIn ? 'inches, 1 decimal' : 'feet, 2 decimals'})`,
       why: steps([`The valley's run = half the <b>smaller</b> span = ${run}'`, `Valley unit length = √(17² + ${r}²) = ${fmt(unitHip(r), 3)}"`, `${run} × ${fmt(unitHip(r), 3)} = ${fmt(inches, 2)}"` + (inIn ? ` = <b>${fmt(ans, 1)}"</b>` : ` ÷ 12 = <b>${fmt(ans)} ft</b>`)]) };
   };
   G.ridge = () => {
     const wing = pick([16, 20, 22, 24, 26, 28, 30, 32]);
     return { topic: 'geo', type: 'num', ans: wing / 2, tol: 0.01, unit: 'ft',
-      plan: { k: 'bldg', main: wing + 12, len: 2 * wing + 36, wing, wl: 10, r: 8, roof: 'gable' }, q: `A ${wing}'-span wing meets the main roof (same pitch, both gables). The valley is framed conventionally. What is the length of the <b>ridge board for the valley</b>? (feet)`,
+      plan: { k: 'bldg', main: wing + 12, len: 2 * wing + 36, wing, wl: 10, r: 8, roof: 'gable', ask: 'ridge' }, q: `A ${wing}'-span wing meets the main roof (same pitch, both gables). The valley is framed conventionally. What is the length of the <b>ridge board for the valley</b>? (feet)`,
       why: steps([`Same pitch → valleys run at 45° on plan.`, `The wing ridge reaches the main roof slope ${wing / 2}' in from the main wall (half the wing span), so the ridge board = <b>${wing / 2}'</b> (horizontal).`, `Quiz 2: 24' wing → 12'. Building 1: 30' wing → 15' (ordered 1 pc 2x10x16).`]) };
   };
   G.jack = () => {
     const r = ri(4, 12), wing = pick([16, 20, 24, 28, 30, 32]), run = wing / 2 - 2, ans = r2(run * unitCommon(r));
     return { topic: 'geo', type: 'num', ans, tol: 0.011, unit: 'in',
-      plan: { k: 'bldg', main: wing + 12, len: 2 * wing + 36, wing, wl: 10, r, roof: 'gable' }, q: `Both roofs are gables at <b>${r}/12</b>. The wing spans <b>${wing}'</b>. The conventional framing in the valley is <b>24" o.c.</b> What is the length of the <b>longest valley jack rafter</b>? (inches)`,
+      plan: { k: 'bldg', main: wing + 12, len: 2 * wing + 36, wing, wl: 10, r, roof: 'gable', ask: 'jack' }, q: `Both roofs are gables at <b>${r}/12</b>. The wing spans <b>${wing}'</b>. The conventional framing in the valley is <b>24" o.c.</b> What is the length of the <b>longest valley jack rafter</b>? (inches)`,
       why: steps([`Valley jacks start 24" in from where the wing meets the main wall, so the longest run = ${wing / 2}' − 2' = ${run}'`, `Common unit length = √(12² + ${r}²) = ${fmt(unitCommon(r), 3)}"`, `${run} × ${fmt(unitCommon(r), 3)} = <b>${fmt(ans)}"</b>`]) };
   };
   G.cjack = () => {
     const r = ri(4, 12), sb = pick([4, 5, 6, 7, 8]), ans = r2(sb * unitCommon(r));
     return { topic: 'geo', type: 'num', ans, tol: 0.011, unit: 'in',
-      plan: { k: 'hipend', span: 30, r, sb, len: 60 }, q: `The hip girder setback is <b>${sb}-0-0</b>, the pitch is <b>${r}/12</b> and there are no overhangs. Calculate the length of the <b>top chord for a common jack</b>. (inches)`,
+      plan: { k: 'hipend', span: 30, r, sb, len: 60, ask: 'cjack' }, q: `The hip girder setback is <b>${sb}-0-0</b>, the pitch is <b>${r}/12</b> and there are no overhangs. Calculate the length of the <b>top chord for a common jack</b>. (inches)`,
       why: steps([`A common jack runs from the end wall to the hip girder: its run = the setback = ${sb}'`, `Common unit length = √(12² + ${r}²) = ${fmt(unitCommon(r), 3)}"`, `${sb} × ${fmt(unitCommon(r), 3)} = <b>${fmt(ans)}"</b>`]) };
   };
   G.rake = () => {
@@ -183,7 +183,7 @@
   G.bolts = () => {
     const plies = pick([4, 5]), top = ri(3, 7), bot = ri(2, 6), n = top + bot, len = plies * 1.5 + 1;
     const which = pick(['n', 'len', 'washers']);
-    const plan = { k: 'girder', plies, top, bot };
+    const plan = { k: 'girder', plies, top, bot, ask: which };
     const q = `A <b>${plies}-ply</b> girder has <b>${top} top chord panels</b> and <b>${bot} bottom chord panels</b> (a ${top}/${bot} configuration).`;
     if (which === 'n') return { plan, topic: 'girder', type: 'num', ans: n, tol: 0, unit: 'bolts', q: q + ' How many bolts are required?', why: steps([`4 or more plies → bolts, <b>one per chord panel</b> (top and bottom).`, `${top} + ${bot} = <b>${n} bolts</b>`, `Quiz 2: 4/4 → 8 bolts.`]) };
     if (which === 'len') return { plan, topic: 'girder', type: 'num', ans: len, tol: 0.01, unit: 'in', q: q + ' What is the <b>minimum bolt length</b> to order? (inches)', why: steps([`Each ply is 1 1/2" thick: ${plies} × 1.5 = ${plies * 1.5}"`, `+ 1" for a washer each side and the nut = <b>${fmt(len)}"</b> minimum`, `Quiz 2: 5 plies → 8.5" min. Building 1 (4 plies) ordered 1/2" × 8" bolts.`]) };
@@ -226,7 +226,7 @@
     for (;;) { rows = ri(2, 12); L = pick([16, 24, 28, 30, 32, 40, 42, 45, 48, 56, 60, 64, 70, 80, 84, 90, 96, 112]); st = pick([12, 14, 16]); if (up(rows * L / st) === rows * up(L / st)) break; }
     const lf = rows * L, ans = up(lf / st), what = pick(['top chord strapping', 'bottom chord strapping', 'CLBs']);
     return { topic: 'diag', type: 'num', ans, tol: 0, unit: 'pieces',
-      plan: { k: 'rows', mode: 'stock', rows, len: L }, q: `Takeoff: <b>${rows} rows</b> of ${what}, each <b>${L}'</b> long. How many <b>2x4 × ${st}'</b> do you order?`,
+      plan: { k: 'rows', mode: 'stock', rows, len: L, st }, q: `Takeoff: <b>${rows} rows</b> of ${what}, each <b>${L}'</b> long. How many <b>2x4 × ${st}'</b> do you order?`,
       why: steps([`${rows} × ${L}' = ${lf} lf`, `${lf} ÷ ${st} = ${fmt(lf / st, 2)} → round up = <b>${ans} pcs 2x4 × ${st}'</b>`, `Building 1: 10 rows × 70' = 700' → 50 pcs 2x4 × 14'.`]) };
   };
   G.tally = () => {
@@ -262,24 +262,24 @@
     const sb = pick([4, 5, 6, 7, 8]), plan = { k: 'bldg', main, len: L, wing, wl, r, roof: 'gable' }, planHip = Object.assign({}, plan, { roof: 'hip', sb });
     const given = `<div class="given"><b>Given:</b> main part ${main}' × ${L}' (trusses span ${main}'); smaller part ${wing}' × ${wl}' (trusses span ${wing}'); pitch ${r}/12; trusses 24" o.c.; no overhangs.</div>`;
     const qs = [];
-    const add = (o) => qs.push(Object.assign({ topic: 'geo', type: 'num', tol: 0.011, plan }, o, { q: given + o.q }));
+    const add = (o) => qs.push(Object.assign({ topic: 'geo', type: 'num', tol: 0.011 }, o, { plan: Object.assign({}, o.plan || plan, o.ask ? { ask: o.ask } : {}), q: given + o.q }));
     const v = (wing / 2) * uh;
-    add({ ans: r2(v / 12), unit: 'ft', q: 'If both roofs are gables, how long is <b>one valley</b>? (feet)', why: steps([`Valley run = half the wing span = ${wing / 2}'`, `Valley unit = √(17² + ${r}²) = ${fmt(uh, 3)}"`, `${wing / 2} × ${fmt(uh, 3)} = ${fmt(v, 2)}" ÷ 12 = <b>${fmt(v / 12)} ft</b>`]) });
+    add({ ask: 'valley', ans: r2(v / 12), unit: 'ft', q: 'If both roofs are gables, how long is <b>one valley</b>? (feet)', why: steps([`Valley run = half the wing span = ${wing / 2}'`, `Valley unit = √(17² + ${r}²) = ${fmt(uh, 3)}"`, `${wing / 2} × ${fmt(uh, 3)} = ${fmt(v, 2)}" ÷ 12 = <b>${fmt(v / 12)} ft</b>`]) });
     const plies = pick([4, 5]), a = ri(3, 6), b = ri(3, 6);
-    add({ plan: { k: 'girder', plies, top: a, bot: b }, topic: 'girder', ans: a + b, tol: 0, unit: 'bolts', q: `The girder is <b>${plies} plies</b> in a <b>${a}/${b} configuration</b>. How many bolts are required?`, why: steps([`4+ plies → one bolt per chord panel`, `${a} + ${b} = <b>${a + b}</b>`]) });
-    add({ plan: { k: 'girder', plies, top: a, bot: b }, topic: 'girder', ans: plies * 1.5 + 1, tol: 0.01, unit: 'in', q: `For that ${plies}-ply girder, what is the <b>minimum bolt length</b>? (inches)`, why: steps([`${plies} × 1.5" = ${plies * 1.5}"`, `+ 1" (washers + nut) = <b>${fmt(plies * 1.5 + 1)}"</b>`]) });
-    add({ ans: wing / 2, tol: 0.01, unit: 'ft', q: 'If both roofs are gables, what is the length of the <b>ridge board for the valley</b>? (feet)', why: steps([`Half the wing span: ${wing} ÷ 2 = <b>${wing / 2}'</b>`]) });
-    add({ ans: r2((wing / 2 - 2) * uc), unit: 'in', q: 'If both roofs are gables and the valley framing is 24" o.c., what is the length of the <b>longest valley jack rafter</b>? (inches)', why: steps([`Longest run = ${wing / 2}' − 2' = ${wing / 2 - 2}'`, `Common unit = √(12² + ${r}²) = ${fmt(uc, 3)}"`, `${wing / 2 - 2} × ${fmt(uc, 3)} = <b>${fmt((wing / 2 - 2) * uc)}"</b>`]) });
+    add({ plan: { k: 'girder', plies, top: a, bot: b, ask: 'n' }, topic: 'girder', ans: a + b, tol: 0, unit: 'bolts', q: `The girder is <b>${plies} plies</b> in a <b>${a}/${b} configuration</b>. How many bolts are required?`, why: steps([`4+ plies → one bolt per chord panel`, `${a} + ${b} = <b>${a + b}</b>`]) });
+    add({ plan: { k: 'girder', plies, top: a, bot: b, ask: 'len' }, topic: 'girder', ans: plies * 1.5 + 1, tol: 0.01, unit: 'in', q: `For that ${plies}-ply girder, what is the <b>minimum bolt length</b>? (inches)`, why: steps([`${plies} × 1.5" = ${plies * 1.5}"`, `+ 1" (washers + nut) = <b>${fmt(plies * 1.5 + 1)}"</b>`]) });
+    add({ ask: 'ridge', ans: wing / 2, tol: 0.01, unit: 'ft', q: 'If both roofs are gables, what is the length of the <b>ridge board for the valley</b>? (feet)', why: steps([`Half the wing span: ${wing} ÷ 2 = <b>${wing / 2}'</b>`]) });
+    add({ ask: 'jack', ans: r2((wing / 2 - 2) * uc), unit: 'in', q: 'If both roofs are gables and the valley framing is 24" o.c., what is the length of the <b>longest valley jack rafter</b>? (inches)', why: steps([`Longest run = ${wing / 2}' − 2' = ${wing / 2 - 2}'`, `Common unit = √(12² + ${r}²) = ${fmt(uc, 3)}"`, `${wing / 2 - 2} × ${fmt(uc, 3)} = <b>${fmt((wing / 2 - 2) * uc)}"</b>`]) });
     const n = ri(4, 10);
     add({ plan: { k: 'rows', mode: 'clb', rows: n, len: L }, topic: 'diag', ans: n * clbDiagPerRow(L), tol: 0, unit: 'diagonals', q: `If both roofs are gables and the main roof trusses require <b>${n} CLBs</b> on the webs, how many diagonal braces are required?`, why: steps([`${L} ÷ 20 = ${fmt(L / 20, 2)} → ${up(L / 20)}, + 1 = ${clbDiagPerRow(L)} per row`, `× ${n} = <b>${n * clbDiagPerRow(L)}</b>`]) });
     add({ plan: { k: 'rows', mode: 'pig', len: L, w: 10 }, topic: 'pig', ans: pigDiag(L, 10), tol: 0, unit: 'diagonals', q: 'The bottom chord of the piggyback for the main roof is <b>10\'</b>. How many diagonals are required for the piggyback strapping?', why: steps([`Diagonals under piggybacks @ 10'`, `${L} ÷ 10 = ${fmt(L / 10, 1)} → round up = <b>${pigDiag(L, 10)}</b>`]) });
-    add({ plan: planHip, ans: Math.round(v * 10) / 10, tol: 0.06, unit: 'in', q: 'If both roofs are <b>hips</b>, what is the length of one valley? (inches)', why: steps([`Same valley: ${wing / 2} × ${fmt(uh, 3)} = <b>${fmt(v, 1)}"</b>`]) });
+    add({ plan: planHip, ask: 'valleyIn', ans: Math.round(v * 10) / 10, tol: 0.06, unit: 'in', q: 'If both roofs are <b>hips</b>, what is the length of one valley? (inches)', why: steps([`Same valley: ${wing / 2} × ${fmt(uh, 3)} = <b>${fmt(v, 1)}"</b>`]) });
     const hip = (main / 2) * uh;
-    add({ plan: planHip, ans: r2(hip / 12), unit: 'ft', q: 'If both roofs are hips, how long is <b>1 hip on the main roof</b>? (feet)', why: steps([`Run = ${main} ÷ 2 = ${main / 2}'`, `${main / 2} × ${fmt(uh, 3)} = ${fmt(hip, 1)}" ÷ 12 = <b>${fmt(hip / 12)} ft</b>`]) });
-    add({ plan: planHip, ans: r2(sb * uc), unit: 'in', q: `If the hip girder setback is <b>${sb}-0-0</b>, calculate the length of the <b>top chord for a common jack</b>. (inches)`, why: steps([`Run = setback = ${sb}'`, `${sb} × ${fmt(uc, 3)} = <b>${fmt(sb * uc)}"</b>`]) });
+    add({ plan: planHip, ask: 'hip', ans: r2(hip / 12), unit: 'ft', q: 'If both roofs are hips, how long is <b>1 hip on the main roof</b>? (feet)', why: steps([`Run = ${main} ÷ 2 = ${main / 2}'`, `${main / 2} × ${fmt(uh, 3)} = ${fmt(hip, 1)}" ÷ 12 = <b>${fmt(hip / 12)} ft</b>`]) });
+    add({ plan: planHip, ask: 'cjack', ans: r2(sb * uc), unit: 'in', q: `If the hip girder setback is <b>${sb}-0-0</b>, calculate the length of the <b>top chord for a common jack</b>. (inches)`, why: steps([`Run = setback = ${sb}'`, `${sb} × ${fmt(uc, 3)} = <b>${fmt(sb * uc)}"</b>`]) });
     const area = main * L + wing * wl, sheets = up(area * m / 32);
-    add({ topic: 'area', ans: sheets, tol: 0, unit: 'sheets', q: 'How many sheets of plywood sheathing are required for the <b>entire roof</b>, assuming no waste?', why: steps([`Shadow area = ${main} × ${L} + ${wing} × ${wl} = ${area} sq ft`, `× ${fmt(m, 4)} = ${fmt(area * m, 1)} sq ft`, `÷ 32 = ${fmt(area * m / 32, 2)} → <b>${sheets}</b>`]) });
-    add({ topic: 'area', ans: up(sheets * 4 / 250), tol: 0, unit: 'bags', q: 'How many <b>bags of H-clips</b> (250 per bag) for that sheathing?', why: steps([`${sheets} × 4 = ${sheets * 4} clips`, `÷ 250 = ${fmt(sheets * 4 / 250, 2)} → <b>${up(sheets * 4 / 250)} bags</b>`]) });
+    add({ ask: 'sheets', topic: 'area', ans: sheets, tol: 0, unit: 'sheets', q: 'How many sheets of plywood sheathing are required for the <b>entire roof</b>, assuming no waste?', why: steps([`Shadow area = ${main} × ${L} + ${wing} × ${wl} = ${area} sq ft`, `× ${fmt(m, 4)} = ${fmt(area * m, 1)} sq ft`, `÷ 32 = ${fmt(area * m / 32, 2)} → <b>${sheets}</b>`]) });
+    add({ ask: 'clips', topic: 'area', ans: up(sheets * 4 / 250), tol: 0, unit: 'bags', q: 'How many <b>bags of H-clips</b> (250 per bag) for that sheathing?', why: steps([`${sheets} × 4 = ${sheets * 4} clips`, `÷ 250 = ${fmt(sheets * 4 / 250, 2)} → <b>${up(sheets * 4 / 250)} bags</b>`]) });
     const bc = `${ri(9, 22)}-${ri(0, 11)}-${ri(0, 15)}`;
     add({ plan: { k: 'pig', d: bc }, topic: 'pig', ans: pigRows(dimToFt(bc)), tol: 0, unit: 'rows', q: `A piggyback bottom chord measures <b>${bc}</b>. How many rows of strapping are required?`, why: steps([`${bc} = ${fmt(dimToFt(bc), 2)}'`, `÷ 2 → ${up(dimToFt(bc) / 2)} spaces, + 1 = <b>${pigRows(dimToFt(bc))} rows</b>`]) });
     return qs;

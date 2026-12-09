@@ -132,7 +132,7 @@
 
   /* Building plan with rows (CLBs / strapping). p: mode 'clb'|'pig'|'stock', rows, len, span, w, dim */
   K.rows = p => {
-    const len = p.len, D = p.span || 36, x0 = 40, y0 = 50, s = Math.min((W - x0 - 40) / len, 150 / D), x1 = x0 + len * s, yb = y0 + D * s, H = yb + 44;
+    const len = p.len, D = p.span || 36, x0 = 40, y0 = 50, s = Math.min((W - x0 - 40) / len, 150 / D), x1 = x0 + len * s, yb = y0 + D * s, H = yb + 66;
     let b = '';
     for (let f = 2; f < len - 0.01; f += 2) b += L(x0 + f * s, y0, x0 + f * s, yb, 'thin');
     b += R(x0, y0, len * s, D * s);
@@ -278,7 +278,7 @@
 
   /* Summary sheet line. p: size, cnt {len: count}, price */
   K.tally = p => {
-    const cols = [8, 10, 12, 14, 16, 18, 20], x0 = 20, cw = 56, y0 = 50, H = 150;
+    const cols = [8, 10, 12, 14, 16, 18, 20], x0 = 20, cw = 56, y0 = 50, H = 172;
     let b = T(x0, y0 - 14, p.size, 'dt', 'start') + T(x0 + 70, y0 - 14, 'LUMBER AND SHEET GOODS ESTIMATE SUMMARY SHEET', 'ds', 'start');
     cols.forEach((c, i) => { const x = x0 + 60 + i * cw; b += R(x, y0, cw, 24, 'cell') + T(x + cw / 2, y0 + 16, c, 'dt') + R(x, y0 + 24, cw, 30, 'cell') + T(x + cw / 2, y0 + 45, p.cnt[c] || '', 'dt hi'); });
     b += T(x0 + 54, y0 + 16, 'Length', 'ds', 'end') + T(x0 + 54, y0 + 45, 'Pieces', 'ds', 'end');

@@ -275,3 +275,39 @@ table.tk td:last-child{font-weight:700;text-align:right;white-space:nowrap;paddi
 .zoomer .zin{min-width:min(1100px,190vw);max-width:1100px;background:var(--paper);border:1px solid var(--rule2);border-radius:8px}
 .zoomer .zin svg{display:block;width:100%;height:auto}
 @media (max-width:560px){.qcard .cad{margin-left:-14px;margin-right:-14px;border-radius:0;border-left:0;border-right:0}}
+
+/* step-through */
+.btn.stepbtn{width:100%;margin:6px 0 4px}
+.cad.stepping{cursor:default;border-color:var(--red)}
+.cad.stepping svg > :not(.st):not(defs):not(.paper){opacity:.42}
+.cadsvg .st{display:none}
+.cadsvg .st.on{display:inline}
+.cadsvg .sl{stroke:var(--red);stroke-width:3.4;fill:none;stroke-linecap:round}
+.cadsvg .sl.b{stroke:var(--blue)}
+.cadsvg .sl.thin{stroke-width:1.6}
+.cadsvg .sl.thick{stroke-width:5}
+.cadsvg .anim{stroke-dasharray:1;stroke-dashoffset:0}
+.cadsvg .st.now .anim{animation:sdraw .9s ease-out both}
+@keyframes sdraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.cadsvg .pop{transform-box:fill-box;transform-origin:center}
+.cadsvg .st.now .pop{animation:spop .55s ease-out both}
+@keyframes spop{0%{opacity:0;transform:scale(.55)}70%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
+.cadsvg .stx{font:800 14px Arial,Helvetica,sans-serif;fill:var(--red)}
+.cadsvg .stx.big{font-size:20px}
+.cadsvg .sts{font:700 11px Arial,Helvetica,sans-serif;fill:var(--red)}
+.cadsvg .sbox{fill:color-mix(in srgb,#ffd400 30%,transparent);stroke:var(--red);stroke-width:1.6}
+.cadsvg .sbad{fill:color-mix(in srgb,var(--red) 45%,transparent);stroke:var(--red);stroke-width:1.5}
+.cadsvg .sbrace{fill:color-mix(in srgb,var(--red) 55%,transparent);stroke:var(--red)}
+.cadsvg .sclip{fill:var(--paper);stroke:var(--red);stroke-width:1.6}
+.cadsvg .sinset{fill:var(--paper);stroke:var(--red);stroke-width:1.2}
+.cadsvg .stri{fill:color-mix(in srgb,var(--cadwood) 70%,var(--paper));stroke:none}
+.cadsvg .sdot,.cadsvg .sbolt{fill:var(--red)}
+.cadsvg .sgreen{fill:var(--green)}
+@media (prefers-reduced-motion:reduce){.cadsvg .st.now .anim,.cadsvg .st.now .pop{animation:none}}
+.stepper2{border:2px solid var(--red);border-top:0;border-radius:0 0 10px 10px;margin:-13px 0 12px;padding:10px 12px;background:var(--sheet)}
+.stepper2 .scount{font-size:13px;font-weight:800;color:var(--red);text-transform:uppercase;letter-spacing:.05em}
+.stepper2 .scaps{margin:6px 0 10px;padding-left:22px}
+.stepper2 .scaps li{margin:4px 0;color:var(--mute);font-size:15px}
+.stepper2 .scaps li.now{color:var(--ink);font-size:18px}
+.stepper2 .sbtns{display:flex;gap:8px}.stepper2 .sbtns .btn{flex:1}
+@media (max-width:560px){.qcard .stepper2{margin-left:-14px;margin-right:-14px;border-radius:0;border-left:0;border-right:0}}
