@@ -326,3 +326,6 @@ table.tk td:last-child{font-weight:700;text-align:right;white-space:nowrap;paddi
 .rvtop span{font-weight:700;color:var(--mute);font-size:15px}
 .rvbody{padding-top:14px}
 .rvback{width:100%;margin:6px 0 30px}
+
+.btn.revrow{width:100%;margin-top:12px;color:var(--blue);border-color:var(--blue);font-weight:700}
+.btn.revrow svg{width:18px;height:18px;flex:none}

@@ -69,10 +69,11 @@
     const img = q.img ? `<figure class="crop"><a class="zoom" href="img/q/${q.img}.jpg" target="_blank" rel="noopener"><img src="img/q/${q.img}.jpg" alt="Part of the truss drawing" data-a="img/q/${q.img}-a.jpg"></a><figcaption>Tap the picture to zoom · ${q.full ? `<a href="img/full/${q.full}.jpg" target="_blank" rel="noopener">Open the whole drawing ↗</a>` : ''}</figcaption></figure>` : '';
     el.innerHTML = `<div class="qcard">
       ${opts.label ? `<div class="qlabel">${opts.label}</div>` : ''}
-      <div class="qmeta"><span class="chip">${esc(D.TOPICS[q.topic] || '')}</span>${q.src ? `<span class="chip src">${esc(q.src)}</span>` : ''}${opts.deferred ? '' : `<button class="revbtn" type="button">${BOOK}Review how</button>`}</div>
+      <div class="qmeta"><span class="chip">${esc(D.TOPICS[q.topic] || '')}</span>${q.src ? `<span class="chip src">${esc(q.src)}</span>` : ''}</div>
       <div class="qtext">${q.q}</div>${img}${cadHtml(q)}${fig(q.qfig)}
       ${q.type === 'mc' ? `<div class="choices">${order.map(i => `<button class="choice" data-i="${i}">${q.choices[i]}</button>`).join('')}</div>`
         : `<form class="numrow" autocomplete="off"><input class="num" inputmode="decimal" placeholder="Your answer" aria-label="Your answer"><span class="unit">${esc(q.unit || '')}</span><button class="btn primary" type="submit">Check</button></form>`}
+      ${opts.deferred ? '' : (() => { const [lid] = learnFor(q), n = D.LESSONS.findIndex(x => x.id === lid) + 1; return `<button class="btn revrow" type="button">${BOOK}Stuck? Review how to do this (Lesson ${n})</button>`; })()}
       <div class="fb" aria-live="polite"></div></div>`;
     let done = false;
     const finish = (val) => {
@@ -81,6 +82,7 @@
       if (q.type === 'mc') $$('.choice', el).forEach(b => { b.disabled = true; const i = +b.dataset.i; if (i === q.ans) b.classList.add('right'); else if (i === val) b.classList.add('wrong'); });
       else { const inp = $('.num', el); inp.disabled = true; inp.classList.add(ok ? 'right' : 'wrong'); $('.numrow button', el).disabled = true; }
       const im = $('.crop img', el); if (im) { im.src = im.dataset.a; im.parentNode.href = im.dataset.a; }
+      if (!opts.deferred) { const rr = $('.revrow', el); if (rr) rr.remove(); }
       if (!opts.deferred) {
         const canStep = q.plan && window.STEPS && window.STEPS.has(q.plan);
         $('.fb', el).innerHTML = `<div class="verdict ${ok ? 'good' : 'bad'}">${ok ? '✓ Right' : '✗ Not quite'}${ok ? '' : ` · answer: <b>${ansText(q)}</b>`}</div>${canStep ? `<button class="btn stepbtn${ok ? '' : ' primary'}" type="button">▶ Show me the steps on the drawing</button>` : ''}<div class="why">${q.why}</div>${fig(q.fig)}`;
@@ -91,7 +93,7 @@
       if (opts.onDone) opts.onDone(ok, val);
     };
     const sc = $('.stepcap', el); if (sc) sc.onclick = ev => { ev.stopPropagation(); stepMode(el, q); };
-    const rv = $('.qmeta .revbtn', el); if (rv) rv.onclick = () => openReview(q);
+    const rv = $('.revrow', el); if (rv) rv.onclick = () => openReview(q);
     if (q.type === 'mc') $$('.choice', el).forEach(b => b.addEventListener('click', () => finish(+b.dataset.i)));
     else { const f = $('form', el); f.addEventListener('submit', e => { e.preventDefault(); const v = $('.num', el).value; if (v.trim() === '') { $('.num', el).focus(); return; } finish(v); }); if (!opts.noFocus) setTimeout(() => { if (window.innerWidth > 700) $('.num', el).focus(); }, 30); }
     return { reveal: () => { $('.fb', el).innerHTML = `<div class="why">${q.why}</div>`; } };
