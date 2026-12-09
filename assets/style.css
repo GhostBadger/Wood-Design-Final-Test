@@ -368,3 +368,44 @@ details.rev .res{margin:6px 0}
 details.rev summary .mk{display:inline-block;width:1.1em}
 @media (max-width:560px){.amode{margin-left:0}.qmeta .amode{width:100%}.qmeta .amode button{flex:1}}
 details.rev .verdict{font-size:16px;font-weight:700;margin:8px 0 6px;padding:6px 10px;border-radius:8px}
+
+/* ---------- 3D models ---------- */
+.v3{margin:6px 0 20px}
+.v3stage{position:relative;height:min(62vh,640px);min-height:320px;border:1.5px solid var(--rule2);border-radius:var(--r);overflow:hidden;background:var(--sheet)}
+.v3.big .v3stage{height:84vh}
+.v3stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.v3stage canvas:active{cursor:grabbing}
+.v3labs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.v3lab{position:absolute;left:0;top:0;font:700 13px/1.15 Inter,system-ui,sans-serif;background:color-mix(in srgb,var(--bg) 92%,transparent);color:var(--ink);border:1.5px solid var(--ink);border-radius:6px;padding:3px 7px;white-space:nowrap;opacity:0;transition:opacity .35s;pointer-events:none}
+.v3lab.on{opacity:1}
+.v3lab.dim{border-color:transparent;background:color-mix(in srgb,var(--bg) 80%,transparent)}
+.v3lab.red{border-color:var(--red);color:var(--red)}
+.v3lab.blue{border-color:var(--blue);color:var(--blue)}
+.v3lab.green{border-color:var(--green);color:var(--green)}
+.v3lab.orange{border-color:#d9690a;color:#b85600}
+.v3lab.cyan{border-color:#0f8fa3;color:#0a7485}
+[data-theme=dark] .v3lab.orange{border-color:#ffa04d;color:#ffb36b}
+[data-theme=dark] .v3lab.cyan{border-color:#4fd2e6;color:#6fdff0}
+.v3lab.dim.red{border-color:transparent}
+.v3lab.v3num{border-radius:999px;min-width:24px;text-align:center;background:var(--blue);color:#fff;border-color:var(--blue)}
+[data-theme=dark] .v3lab.v3num{color:#0b1220}
+.v3tools{position:absolute;top:8px;right:8px;display:flex;gap:6px}
+.v3b{font:inherit;font-size:14px;font-weight:650;border:1.5px solid var(--rule2);background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--ink);border-radius:8px;padding:6px 10px;min-height:38px;cursor:pointer}
+.v3hint{position:absolute;left:8px;bottom:8px;font-size:12.5px;color:var(--mute);background:color-mix(in srgb,var(--bg) 85%,transparent);padding:3px 8px;border-radius:6px;pointer-events:none}
+.v3panel{padding:10px 2px 4px}
+.v3dots i{cursor:pointer}
+.v3count{font-size:14px;color:var(--mute);font-weight:650;margin-top:4px}
+.v3h{margin:2px 0 6px;font-size:22px;line-height:1.2}
+.v3cap{font-size:17px;line-height:1.5;min-height:4.6em}
+.v3btns{display:flex;gap:8px;margin-top:12px}
+.v3btns .btn{flex:1;padding-left:8px;padding-right:8px}
+.btn.see3d{border-color:var(--blue);color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--bg))}
+.btn.see3d .cube{font-size:13px}
+.v3over .rvbody{max-width:1100px}
+@media (max-width:560px){
+  .v3stage{height:54vh;margin-left:-14px;margin-right:-14px;border-radius:0;border-left:0;border-right:0}
+  .v3.big .v3stage{height:80vh}
+  .v3lab{font-size:11.5px;padding:2px 5px}
+  .v3h{font-size:19px}.v3cap{font-size:16px}
+  .v3hint{display:none}
+}

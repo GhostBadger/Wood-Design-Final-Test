@@ -144,6 +144,8 @@
           if (opts.onFlip) opts.onFlip(nv);
         });
         if (canStep) $('.stepbtn', el).onclick = () => stepMode(el, q);
+        const t3 = threeFor(q);
+        if (t3) { const b3 = document.createElement('button'); b3.type = 'button'; b3.className = 'btn see3d'; b3.innerHTML = '<span class="cube" aria-hidden="true">◆</span> See it in 3D'; b3.onclick = () => open3D(t3[0], t3[1]); const why = $('.fb .why', el); why.parentNode.insertBefore(b3, why); }
         { const [lid] = learnFor(q), L = D.LESSONS.find(x => x.id === lid); const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'btn revbtn2'; rb.innerHTML = `${BOOK}Review how to do this (Lesson ${D.LESSONS.indexOf(L) + 1})`; rb.onclick = () => openReview(q); const why = $('.fb .why', el); why.parentNode.insertBefore(rb, why); }
         setTimeout(() => { const v = $('.fb .verdict', el); if (v) v.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
       }
@@ -174,7 +176,7 @@
 
   /* ---------------- views ---------------- */
   const V = {};
-  const NAV = [['home', 'Plan'], ['learn', 'Learn'], ['memo', 'Memorize'], ['drill', 'Drill'], ['draw', 'Drawings'], ['quiz', 'Quizzes'], ['takeoff', 'Takeoffs'], ['mock', 'Mock test'], ['cheat', 'Cheat sheet']];
+  const NAV = [['home', 'Plan'], ['learn', 'Learn'], ['memo', 'Memorize'], ['drill', 'Drill'], ['draw', 'Drawings'], ['three', '3D'], ['quiz', 'Quizzes'], ['takeoff', 'Takeoffs'], ['mock', 'Mock test'], ['cheat', 'Cheat sheet']];
   $('#nav').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" data-k="${k}">${t}</a>`).join('');
 
   function countdown() {
@@ -187,7 +189,7 @@
   V.home = () => {
     const tops = Object.keys(D.TOPICS);
     app.innerHTML = `<section class="hero"><h1>Truss test: ready by 2 PM</h1><p class="lede" id="cd">${countdown()}</p>
-      <div class="bigbtns"><a class="btn primary" href="#learn">Start learning</a><a class="btn" href="#drill">Drill</a><a class="btn" href="#mock">Mock test</a></div>${ST.mode === 'type' ? '' : '<p class="tip">Mark\'s test is all written answers. On any multiple-choice question, tap <b>Type it</b> to answer in your own words instead. It\'s marked on his key ideas, not exact wording.</p>'}</section>
+      <div class="bigbtns"><a class="btn primary" href="#learn">Start learning</a><a class="btn" href="#drill">Drill</a><a class="btn" href="#mock">Mock test</a></div><p class="tip">Can't picture it? The <a href="#three"><b>3D</b></a> tab walks through valleys and ridge boards, cantilevers, CLB diagonals, piggybacks, gable L-braces and girders, step by step.</p>${ST.mode === 'type' ? '' : '<p class="tip">Mark\'s test is all written answers. On any multiple-choice question, tap <b>Type it</b> to answer in your own words instead. It\'s marked on his key ideas, not exact wording.</p>'}</section>
       <section><h2>Tonight → tomorrow</h2><p class="muted">Tick each block when it's done. It saves on this device.</p>${D.PLAN.map(([day, rows], di) => `<h3>${day}</h3><ol class="plan">${rows.map(([t, txt, href], i) => { const k = di + '-' + i; return `<li class="${ST.plan[k] ? 'done' : ''}"><label><input type="checkbox" data-k="${k}" ${ST.plan[k] ? 'checked' : ''}><span class="t">${t}</span><span class="x">${txt}</span></label>${href ? `<a href="${href}" class="go">Go →</a>` : ''}</li>`; }).join('')}</ol>`).join('')}</section>
       <section><h2>How ready are you?</h2><p class="muted">Last 10 answers per topic. Green = 80%+.</p><div class="bars">${tops.map(t => { const p = pct(t); return `<a class="bar" href="#drill/${t}"><span class="bl">${D.TOPICS[t]}</span><span class="track"><i style="width:${p == null ? 0 : p}%" class="${p == null ? '' : p >= 80 ? 'g' : p >= 50 ? 'y' : 'r'}"></i></span><span class="bp">${p == null ? '–' : p + '%'}</span></a>`; }).join('')}</div></section>
       <section><h2>What the test covers</h2><p class="muted">Last year's truss test review list, linked to the drills.</p><ul class="review">${D.REVIEW.map(([t, k]) => `<li><a href="#drill/${k}">${t}</a></li>`).join('')}</ul></section>`;
@@ -446,6 +448,61 @@
     wireModeBox(V.mock);
   };
 
+  /* ---------------- 3D models (assets/viz3d.js, loaded on first use) ---------------- */
+  const VER = (document.currentScript && (document.currentScript.src.split('v=')[1] || '')) || String(Date.now());
+  let vizP = null;
+  const loadViz = () => vizP || (vizP = new Promise((res, rej) => {
+    if (window.VIZ) return res();
+    const s = document.createElement('script'); s.src = 'assets/viz3d.js?v=' + VER; s.onload = res; s.onerror = () => { vizP = null; rej(new Error('viz')); }; document.head.appendChild(s);
+  }));
+  const B2URL = 'https://claude.ai/artifact/3ZUT6KvJ95ZRrvryiPaQXH';
+  V.three = async (id, step) => {
+    app.innerHTML = '<p class="muted">Loading the 3D models…</p>';
+    try { await loadViz(); } catch (e) { app.innerHTML = '<h1>3D models</h1><p>The 3D models didn\'t load. Check your connection and reload the page.</p>'; return; }
+    if (location.hash.split('/')[0] !== '#three') return;
+    const list = window.VIZ.list();
+    if (!id || !list.some(s => s.id === id)) {
+      app.innerHTML = `<h1>3D models</h1><p class="muted">The hard-to-picture parts, built in 3D at real size. Each one plays step by step: turn it, zoom in, then tap <b>Next</b>.</p>
+        <div class="lessons">${list.map((s, i) => `<a class="lesson" href="#three/${s.id}"><span class="n">${i + 1}</span><span class="lt">${s.title}</span><span class="lm">${s.sub}${s.tags ? ` · <b>${s.tags}</b>` : ''}</span></a>`).join('')}
+        <a class="lesson" href="${B2URL}" target="_blank" rel="noopener"><span class="n">B2</span><span class="lt">Building 2: the whole roof ↗</span><span class="lm">The full model from the takeoff: hips, piggybacks, the cantilever, T3A and every brace together. Opens in a new tab.</span></a></div>`;
+      return;
+    }
+    app.innerHTML = `<div class="lhead"><a href="#three" class="back">← 3D models</a><span></span></div><div id="v3host"></div>`;
+    try { await window.VIZ.mount($('#v3host'), id, +step || 0); } catch (e) { $('#v3host').innerHTML = '<p>This model couldn\'t start on this device (it needs WebGL). Try another browser.</p>'; }
+  };
+  /* Open a 3D model over the current question, then come back to it */
+  function open3D(id, step) {
+    const y = window.scrollY;
+    const ov = document.createElement('div'); ov.className = 'reviewer v3over'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'See it in 3D');
+    ov.innerHTML = `<div class="rvtop"><button class="btn primary" type="button" data-x>← Back to the question</button><span>See it in 3D</span></div><div class="wrap rvbody"><div class="v3host"><p class="muted">Loading the 3D model…</p></div></div>`;
+    document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+    const close = () => { if (window.VIZ) window.VIZ.stop(); ov.remove(); document.body.style.overflow = ''; window.scrollTo(0, y); document.removeEventListener('keydown', onEsc); };
+    const onEsc = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onEsc);
+    $('[data-x]', ov).onclick = close;
+    loadViz().then(() => window.VIZ.mount($('.v3host', ov), id, step || 0)).catch(() => { $('.v3host', ov).innerHTML = '<p>The 3D model didn\'t load. Check your connection.</p>'; });
+  }
+  /* which questions have a 3D explanation: [scene, step] */
+  const Q3D = { 'q2-1': ['quiz2', 5], 'q2-3': ['quiz2', 3], 'q2-4': ['quiz2', 6], 'q2-5': ['quiz2', 8], 'q2-8': ['quiz2', 12], 'q2-9': ['quiz2', 10], 'q2-10': ['quiz2', 11], 'q2-11': ['quiz2', 7], 'q2-12': ['quiz2', 7],
+    'q2-2': ['girder', 2], 'q2-6': ['pig', 3], 'q2-7': ['gable', 4], 'q2-13': ['pig', 0], 'q2-14': ['clb', 3], 'q2-16': ['gable', 2], 'q2-17': ['clb', 5],
+    'q3-3': ['clb', 2], 'q3-6': ['clb', 4], 'q3-10': ['girder', 3], 'dA-purlin': ['pig', 2], 'dA-bc': ['cant', 5], 'dT3A-bolts': ['girder', 2], 'dT3A-stagger': ['girder', 1], 'dA6-plies': ['girder', 2],
+    'b1-A1': ['gable', 3], 'c-4x': ['clb', 2], 'c-9x': ['clb', 2], 'c-plies': ['girder', 2], 'c-side5': ['girder', 3], 'c-top10': ['girder', 3], 'c-washers': ['girder', 2], 'c-knife': ['girder', 1],
+    'c-pigwhy': ['pig', 2], 'c-pigunder': ['pig', 5], 'c-pigstud': ['pig', 4], 'c-three': ['cant', 1], 'c-reversal': ['cant', 1], 'c-ceil': ['cant', 6], 'c-herring': ['gable', 4], 'c-19': ['quiz2', 8],
+    'c-valley-sheath': ['quiz2', 7], 'c-ridge2': ['quiz2', 4], 's-nodiag': ['clb', 4], 's-wideface': ['clb', 5], 's-onenail': ['clb', 5], 's-gablet': ['gable', 3], 's-nobolts': ['girder', 2],
+    's-6ply': ['girder', 3], 's-outer': ['girder', 1], 's-nostrap': ['pig', 2], 's-diagtop': ['pig', 5], 's-gap': ['gable', 4], 's-whse': ['cant', 5], 's-cantnb': ['cant', 3], 's-snow': ['clb', 4], 's-sheathe': ['quiz2', 7] };
+  function threeFor(q) {
+    if (q.id && Q3D[q.id]) return Q3D[q.id];
+    const p = q.plan; if (!p) return null;
+    if (p.k === 'bldg') return p.ask === 'ridge' ? ['quiz2', 3] : p.ask === 'jack' ? ['quiz2', 6] : p.ask === 'cjack' ? ['quiz2', 11] : p.ask === 'hip' ? ['quiz2', 10] : p.ask === 'sheets' || p.ask === 'clips' ? ['quiz2', 7] : p.ask === 'clb' || p.ask === 'rows' ? ['quiz2', 8] : ['quiz2', 5];
+    if (p.k === 'hipend') return ['quiz2', p.ask === 'cjack' ? 11 : 10];
+    if (p.k === 'girder') return ['girder', 2];
+    if (p.k === 'pig' || (p.k === 'rows' && p.mode === 'pig')) return ['pig', 2];
+    if (p.k === 'rows') return ['quiz2', 8];
+    if (p.k === 'bcspan') return ['cant', 5];
+    if (p.k === 'vstrap') return ['quiz2', 7];
+    return (window.VIZ3D_MAP && window.VIZ3D_MAP(q)) || null;
+  }
+
   /* ---------------- takeoffs ---------------- */
   V.takeoff = (which) => {
     const b = D.TAKEOFF[which] || D.TAKEOFF.b1, key = D.TAKEOFF[which] ? which : 'b1';
@@ -485,11 +542,12 @@
 
   /* ---------------- router ---------------- */
   function route() {
-    const [k, a] = (location.hash.replace('#', '') || 'home').split('/');
+    const [k, a, b] = (location.hash.replace('#', '') || 'home').split('/');
     const v = V[k] ? k : 'home';
+    if (window.VIZ) window.VIZ.stop();
     $$('#nav a').forEach(x => x.classList.toggle('on', x.dataset.k === v));
     const on = $(`#nav a[data-k="${v}"]`); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
-    V[v](a); window.scrollTo(0, 0);
+    V[v](a, b); window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
   setInterval(() => { const c = $('#cd'); if (c) c.textContent = countdown(); }, 30000);
