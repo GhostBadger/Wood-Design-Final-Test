@@ -69,7 +69,7 @@
     const img = q.img ? `<figure class="crop"><a class="zoom" href="img/q/${q.img}.jpg" target="_blank" rel="noopener"><img src="img/q/${q.img}.jpg" alt="Part of the truss drawing" data-a="img/q/${q.img}-a.jpg"></a><figcaption>Tap the picture to zoom · ${q.full ? `<a href="img/full/${q.full}.jpg" target="_blank" rel="noopener">Open the whole drawing ↗</a>` : ''}</figcaption></figure>` : '';
     el.innerHTML = `<div class="qcard">
       ${opts.label ? `<div class="qlabel">${opts.label}</div>` : ''}
-      <div class="qmeta"><span class="chip">${esc(D.TOPICS[q.topic] || '')}</span>${q.src ? `<span class="chip src">${esc(q.src)}</span>` : ''}</div>
+      <div class="qmeta"><span class="chip">${esc(D.TOPICS[q.topic] || '')}</span>${q.src ? `<span class="chip src">${esc(q.src)}</span>` : ''}${opts.deferred ? '' : `<button class="revbtn" type="button">${BOOK}Review how</button>`}</div>
       <div class="qtext">${q.q}</div>${img}${cadHtml(q)}${fig(q.qfig)}
       ${q.type === 'mc' ? `<div class="choices">${order.map(i => `<button class="choice" data-i="${i}">${q.choices[i]}</button>`).join('')}</div>`
         : `<form class="numrow" autocomplete="off"><input class="num" inputmode="decimal" placeholder="Your answer" aria-label="Your answer"><span class="unit">${esc(q.unit || '')}</span><button class="btn primary" type="submit">Check</button></form>`}
@@ -85,16 +85,19 @@
         const canStep = q.plan && window.STEPS && window.STEPS.has(q.plan);
         $('.fb', el).innerHTML = `<div class="verdict ${ok ? 'good' : 'bad'}">${ok ? '✓ Right' : '✗ Not quite'}${ok ? '' : ` · answer: <b>${ansText(q)}</b>`}</div>${canStep ? `<button class="btn stepbtn${ok ? '' : ' primary'}" type="button">▶ Show me the steps on the drawing</button>` : ''}<div class="why">${q.why}</div>${fig(q.fig)}`;
         if (canStep) $('.stepbtn', el).onclick = () => stepMode(el, q);
+        { const [lid] = learnFor(q), L = D.LESSONS.find(x => x.id === lid); const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'btn revbtn2'; rb.innerHTML = `${BOOK}Review how to do this (Lesson ${D.LESSONS.indexOf(L) + 1})`; rb.onclick = () => openReview(q); const why = $('.fb .why', el); why.parentNode.insertBefore(rb, why); }
         setTimeout(() => { const v = $('.fb .verdict', el); if (v) v.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
       }
       if (opts.onDone) opts.onDone(ok, val);
     };
     const sc = $('.stepcap', el); if (sc) sc.onclick = ev => { ev.stopPropagation(); stepMode(el, q); };
+    const rv = $('.qmeta .revbtn', el); if (rv) rv.onclick = () => openReview(q);
     if (q.type === 'mc') $$('.choice', el).forEach(b => b.addEventListener('click', () => finish(+b.dataset.i)));
     else { const f = $('form', el); f.addEventListener('submit', e => { e.preventDefault(); const v = $('.num', el).value; if (v.trim() === '') { $('.num', el).focus(); return; } finish(v); }); if (!opts.noFocus) setTimeout(() => { if (window.innerWidth > 700) $('.num', el).focus(); }, 30); }
     return { reveal: () => { $('.fb', el).innerHTML = `<div class="why">${q.why}</div>`; } };
   }
   window.__renderQ = (el, q) => renderQ(el, q, {});
+  window.__learnFor = q => learnFor(q);
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
   /* ---------------- views ---------------- */
@@ -124,6 +127,49 @@
     app.innerHTML = `<h1>Learn</h1><p class="muted">12 short lessons, one idea per card. Each ends with a quick check.</p><div class="lessons">${D.LESSONS.map((L, i) => `<a class="lesson ${ST.lessons[L.id] ? 'done' : ''}" href="#learn/${L.id}"><span class="n">${i + 1}</span><span class="lt">${L.title}</span><span class="lm">${L.mins} min · ${L.cards.length} cards${ST.lessons[L.id] ? ' · ✓ done' : ''}</span></a>`).join('')}</div>`;
   };
 
+  const cardHtml = k => `<article class="card"><h2>${k.h}</h2>${fig(k.fig)}<div class="cbody">${k.body}</div>${k.test ? `<div class="note test"><b>On the test</b>${k.test}</div>` : ''}${k.real ? `<div class="note real"><b>On a real site</b>${k.real}</div>` : ''}</article>`;
+
+  /* ---------------- "Review how" from any question ---------------- */
+  const TOPIC_CARD = { read: ['L1', 0], bear: ['L2', 1], roles: ['L3', 0], why: ['L4', 0], brace: ['L5', 0], girder: ['L6', 0], pig: ['L7', 0], bc: ['L8', 0], diag: ['L9', 1], geo: ['L10', 0], area: ['L11', 0], fascia: ['L10', 4], price: ['L12', 0] };
+  const ID_CARD = { 'q3-5': ['L6', 1], 'q3-10': ['L6', 3], 'q3-9': ['L2', 2], 'q3-3': ['L4', 0], 'q3-6': ['L4', 1], 'q2-14': ['L4', 1], 'q2-7': ['L7', 4], 'q2-12': ['L7', 3], 'q2-13': ['L7', 0], 'q2-15': ['L5', 0], 'q2-16': ['L5', 1], 'q2-17': ['L5', 1], 'dA-nails': ['L5', 2], 'c-clbnail6': ['L5', 2], 'c-clbnail8': ['L5', 2], 'b1-cover': ['L5', 2], 's-onenail': ['L5', 2], 'b1-A1': ['L5', 3], 'b1-A3t': ['L5', 3], 'dA6-tc': ['L6', 1], 'dT3A-bc': ['L6', 1], 'dT3A-stagger': ['L6', 1], 'dT3A-bolts': ['L6', 2], 's-nobolts': ['L6', 2], 'c-washers': ['L6', 2], 'b1-A2up': ['L2', 3], 'dA-purlin': ['L7', 1], 's-nostrap': ['L7', 1], 'fb-3': ['L7', 2], 's-diagtop': ['L7', 2], 'c-pigunder': ['L7', 2], 's-gap': ['L7', 4], 'c-reversal': ['L8', 1], 's-cantnb': ['L8', 1], 'c-lookout': ['L10', 4], 'c-ridge2': ['L10', 2], 'c-hclip': ['L11', 1], 'c-valley-sheath': ['L11', 1], 's-sheathe': ['L11', 1], 'c-dim2': ['L1', 0], 'c-layout': ['L1', 1], 'dA-title': ['L1', 1], 'c-herring': ['L1', 4] };
+  function learnFor(q) {
+    if (q.learn) return q.learn;
+    if (q.id && ID_CARD[q.id]) return ID_CARD[q.id];
+    const p = q.plan;
+    if (p) {
+      const a = p.ask;
+      if (p.k === 'bldg') return a === 'ridge' || a === 'jack' ? ['L10', 2] : a === 'cjack' ? ['L10', 3] : a === 'sheets' || a === 'clips' ? ['L11', 1] : ['L10', 1];
+      if (p.k === 'hipend') return a === 'cjack' ? ['L10', 3] : ['L10', 1];
+      if (p.k === 'tri') return a === 'mult' ? ['L11', 0] : p.run ? ['L10', 1] : ['L10', 0];
+      const M = { area: ['L11', 0], pig: ['L7', 1], lumber: ['L12', 0], gableEl: ['L10', 4], dimread: ['L1', 0], girder: ['L6', 2], bcspan: ['L8', 0], gableTri: ['L11', 2], vstrap: ['L7', 3], fasc: ['L10', 4], tally: ['L12', 2], web: ['L5', 1] };
+      if (p.k === 'rows') return p.mode === 'pig' ? ['L7', 2] : (p.mode === 'stock' || p.dim) ? ['L9', 2] : ['L9', 1];
+      if (p.k === 'sheet') return p.mode === 'clips' ? ['L11', 1] : ['L12', 2];
+      if (p.k === 'heel') return p.req ? ['L2', 1] : ['L2', 0];
+      if (M[p.k]) return M[p.k];
+    }
+    return TOPIC_CARD[q.topic] || ['L1', 0];
+  }
+  const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z" fill="currentColor"/></svg>';
+  function openReview(q) {
+    const [lid, start] = learnFor(q), L = D.LESSONS.find(x => x.id === lid); if (!L) return;
+    const li = D.LESSONS.indexOf(L), y = window.scrollY;
+    let c = Math.min(start, L.cards.length - 1);
+    const ov = document.createElement('div'); ov.className = 'reviewer'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Review the lesson');
+    document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+    const close = () => { ov.remove(); document.body.style.overflow = ''; window.scrollTo(0, y); };
+    const draw = () => {
+      ov.innerHTML = `<div class="rvtop"><button class="btn primary" type="button" data-x>← Back to the question</button><span>Lesson ${li + 1}: ${L.title}</span></div>
+        <div class="wrap rvbody"><div class="dots">${L.cards.map((_, k) => `<i class="${k === c ? 'on' : k < c ? 'past' : ''}"></i>`).join('')}</div>${cardHtml(L.cards[c])}
+        <div class="pager"><button class="btn" type="button" data-d="-1" ${c === 0 ? 'disabled' : ''}>← Previous card</button>${c < L.cards.length - 1 ? '<button class="btn" type="button" data-d="1">Next card →</button>' : ''}</div>
+        <button class="btn primary rvback" type="button" data-x>← Back to the question</button></div>`;
+      fillUnitTable(ov);
+      $$('[data-x]', ov).forEach(b => b.onclick = close);
+      $$('[data-d]', ov).forEach(b => b.onclick = () => { c = Math.max(0, Math.min(L.cards.length - 1, c + +b.dataset.d)); draw(); ov.scrollTo(0, 0); });
+    };
+    draw();
+    const esc = e => { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); } }; document.addEventListener('keydown', esc);
+  }
+
   function lesson(id) {
     const i = D.LESSONS.findIndex(L => L.id === id), L = D.LESSONS[i]; if (!L) { location.hash = '#learn'; return; }
     let c = 0; const total = L.cards.length + 1;
@@ -132,7 +178,7 @@
       let body;
       if (c < L.cards.length) {
         const k = L.cards[c];
-        body = `<article class="card"><h2>${k.h}</h2>${fig(k.fig)}<div class="cbody">${k.body}</div>${k.test ? `<div class="note test"><b>On the test</b>${k.test}</div>` : ''}${k.real ? `<div class="note real"><b>On a real site</b>${k.real}</div>` : ''}</article>`;
+        body = cardHtml(k);
       } else body = `<article class="card"><h2>Check yourself</h2><div id="lc"></div></article>`;
       app.innerHTML = `<div class="lhead"><a href="#learn" class="back">← Lessons</a><span>Lesson ${i + 1} of ${D.LESSONS.length}</span></div><h1 class="ltitle">${L.title}</h1><div class="dots">${dots}</div>${body}
         <div class="pager"><button class="btn" id="prev" ${c === 0 ? 'disabled' : ''}>← Back</button>${c < total - 1 ? `<button class="btn primary" id="next">Next →</button>` : (D.LESSONS[i + 1] ? `<a class="btn primary" href="#learn/${D.LESSONS[i + 1].id}">Next lesson →</a>` : `<a class="btn primary" href="#drill">Go drill →</a>`)}</div>`;
@@ -281,7 +327,8 @@
         clearInterval(timer);
         if (!ST.best[title] || right > ST.best[title]) ST.best[title] = right; save();
         const mins = Math.round((Date.now() - t0) / 60000);
-        w.innerHTML = `<div class="card"><div class="score">${right} / ${qs.length}</div><p>${Math.round(100 * right / qs.length)}% · ${mins} min</p>${(deferred || answers.some(x => !x)) ? '<h2>' + (deferred ? 'Review' : 'Go over the ones you missed') + '</h2>' + qs.map((q, i) => (!deferred && answers[i]) ? '' : `<details class="rev ${answers[i] ? 'ok' : 'no'}"><summary>${answers[i] ? '✓' : '✗'} ${q.q.replace(/<div class="given">.*?<\/div>/, '').replace(/<[^>]+>/g, '').slice(0, 110)}</summary><p><b>Answer:</b> ${ansText(q)}</p>${q.why}</details>`).join('') : ''}<div class="row"><a class="btn primary" href="#drill">Drill weak spots →</a></div></div>`;
+        w.innerHTML = `<div class="card"><div class="score">${right} / ${qs.length}</div><p>${Math.round(100 * right / qs.length)}% · ${mins} min</p>${(deferred || answers.some(x => !x)) ? '<h2>' + (deferred ? 'Review' : 'Go over the ones you missed') + '</h2>' + qs.map((q, i) => (!deferred && answers[i]) ? '' : `<details class="rev ${answers[i] ? 'ok' : 'no'}"><summary>${answers[i] ? '✓' : '✗'} ${q.q.replace(/<div class="given">.*?<\/div>/, '').replace(/<[^>]+>/g, '').slice(0, 110)}</summary><p><b>Answer:</b> ${ansText(q)}</p>${q.why}<button class="btn small revq" type="button" data-i="${i}">${BOOK}Review how to do this</button></details>`).join('') : ''}<div class="row"><a class="btn primary" href="#drill">Drill weak spots →</a></div></div>`;
+        $$('.revq', w).forEach(b => b.onclick = () => openReview(qs[+b.dataset.i]));
         return;
       }
       const q = qs[k];

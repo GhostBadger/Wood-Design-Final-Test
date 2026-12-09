@@ -314,3 +314,15 @@ table.tk td:last-child{font-weight:700;text-align:right;white-space:nowrap;paddi
 
 .cad figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .stepcap{font:inherit;font-size:14px;font-weight:750;color:#fff;background:var(--red);border:0;border-radius:999px;padding:7px 14px;min-height:36px;cursor:pointer}
+
+/* review overlay */
+.qmeta{align-items:center}
+.revbtn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;font-weight:700;color:var(--blue);background:transparent;border:1.5px solid var(--blue);border-radius:999px;padding:5px 12px;min-height:36px;cursor:pointer}
+.revbtn svg,.revbtn2 svg,.revq svg{width:17px;height:17px;flex:none}
+.btn.revbtn2{width:100%;margin:6px 0 4px;color:var(--blue);border-color:var(--blue)}
+.btn.revq{margin-top:8px;color:var(--blue);border-color:var(--blue)}
+.reviewer{position:fixed;inset:0;z-index:95;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
+.rvtop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--rule)}
+.rvtop span{font-weight:700;color:var(--mute);font-size:15px}
+.rvbody{padding-top:14px}
+.rvback{width:100%;margin:6px 0 30px}
