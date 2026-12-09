@@ -296,6 +296,18 @@
     </div><h3>Unit lengths (inches per foot of run)</h3>${ut}</div>`;
   };
 
+  /* ---------------- theme ---------------- */
+  const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="currentColor"/></svg>';
+  const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>';
+  function setTheme(t) {
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('tt-theme', t); } catch (e) { }
+    const b = $('#theme'); b.innerHTML = t === 'dark' ? SUN + 'Light' : MOON + 'Dark';
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#121417' : '#ffffff';
+  }
+  setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  $('#theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
   /* ---------------- router ---------------- */
   function route() {
     const [k, a] = (location.hash.replace('#', '') || 'home').split('/');
