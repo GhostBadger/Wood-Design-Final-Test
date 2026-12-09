@@ -38,7 +38,7 @@
   /* Render one question into el. opts: {onDone(ok), deferred (mock: no feedback), label} */
   function renderQ(el, q, opts = {}) {
     const order = q.type === 'mc' ? shuffle(q.choices.map((c, i) => i)) : null;
-    const img = q.img ? `<figure class="crop"><img src="img/q/${q.img}.jpg" alt="Part of the truss drawing" data-a="img/q/${q.img}-a.jpg"><figcaption>${q.full ? `<a href="img/full/${q.full}.jpg" target="_blank" rel="noopener">Open the whole drawing ↗</a>` : ''}</figcaption></figure>` : '';
+    const img = q.img ? `<figure class="crop"><a class="zoom" href="img/q/${q.img}.jpg" target="_blank" rel="noopener"><img src="img/q/${q.img}.jpg" alt="Part of the truss drawing" data-a="img/q/${q.img}-a.jpg"></a><figcaption>Tap the picture to zoom · ${q.full ? `<a href="img/full/${q.full}.jpg" target="_blank" rel="noopener">Open the whole drawing ↗</a>` : ''}</figcaption></figure>` : '';
     el.innerHTML = `<div class="qcard">
       ${opts.label ? `<div class="qlabel">${opts.label}</div>` : ''}
       <div class="qmeta"><span class="chip">${esc(D.TOPICS[q.topic] || '')}</span>${q.src ? `<span class="chip src">${esc(q.src)}</span>` : ''}</div>
@@ -52,7 +52,7 @@
       const ok = isRight(q, val);
       if (q.type === 'mc') $$('.choice', el).forEach(b => { b.disabled = true; const i = +b.dataset.i; if (i === q.ans) b.classList.add('right'); else if (i === val) b.classList.add('wrong'); });
       else { const inp = $('.num', el); inp.disabled = true; inp.classList.add(ok ? 'right' : 'wrong'); $('.numrow button', el).disabled = true; }
-      const im = $('.crop img', el); if (im) im.src = im.dataset.a;
+      const im = $('.crop img', el); if (im) { im.src = im.dataset.a; im.parentNode.href = im.dataset.a; }
       if (!opts.deferred) {
         $('.fb', el).innerHTML = `<div class="verdict ${ok ? 'good' : 'bad'}">${ok ? '✓ Right' : '✗ Not quite'}${ok ? '' : ` · answer: <b>${ansText(q)}</b>`}</div><div class="why">${q.why}</div>${fig(q.fig)}`;
       }
@@ -164,7 +164,8 @@
       ${groups.map(([t, f]) => { const g = qs.filter(q => q.full === f); return `<section class="dgroup"><h2>${t}</h2><div class="thumbrow"><a href="img/full/${f}.jpg" target="_blank" rel="noopener"><img src="img/full/${f}.jpg" alt="${t}" loading="lazy"></a><div>${g.map(q => `<button class="btn small dq" data-id="${q.id}">${q.q.replace(/<[^>]+>/g, '').slice(0, 70)}…</button>`).join('')}</div></div></section>`; }).join('')}
       <div id="dqw"></div>`;
     const run = (ids, k = 0, right = 0) => {
-      const w = $('#dqw'); w.scrollIntoView({ behavior: 'smooth' });
+      if (k === 0) { app.innerHTML = `<div class="lhead"><a href="#draw" class="back" id="dback">← All drawings</a><span></span></div><div id="dqw"></div>`; $('#dback').onclick = e => { e.preventDefault(); V.draw(); window.scrollTo(0, 0); }; }
+      const w = $('#dqw'); window.scrollTo(0, 0);
       if (k >= ids.length) { w.innerHTML = `<div class="card"><div class="score">${right} / ${ids.length}</div><p>Drawing questions done.</p></div>`; return; }
       const q = QBY[ids[k]]; renderQ(w, q, { label: ids.length > 1 ? `${k + 1} of ${ids.length}` : '', onDone: ok => { record(q, ok); const nb = document.createElement('button'); nb.className = 'btn primary'; nb.textContent = k + 1 < ids.length ? 'Next →' : 'Done'; nb.onclick = () => run(ids, k + 1, right + (ok ? 1 : 0)); $('.fb', w).appendChild(nb); } });
     };
