@@ -230,3 +230,48 @@ table.tk td:last-child{font-weight:700;text-align:right;white-space:nowrap;paddi
 .brandrow .brand{margin:0;flex:1}
 .themebtn{flex:none;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;font-weight:650;color:var(--ink);background:var(--sheet);border:1px solid var(--rule2);border-radius:999px;padding:7px 12px;min-height:38px;cursor:pointer}
 .themebtn svg{width:18px;height:18px}
+
+/* Mark-style drawings */
+:root{--paper:#ffffff;--cad:#141414;--cadmute:#9a9a9a;--cadwood:#f3dca8}
+:root[data-theme=dark]{--paper:#171a1e;--cad:#dcd9d2;--cadmute:#59606a;--cadwood:#6a5631}
+.cad{margin:8px 0 12px;border:1px solid var(--rule2);border-radius:8px;overflow:hidden;background:var(--paper);cursor:zoom-in}
+.cad svg{display:block;width:100%;height:auto}
+.cad figcaption{padding:4px 10px 6px;margin:0;font-size:13px;border-top:1px solid var(--rule)}
+.cadsvg .paper{fill:var(--paper)}
+.cadsvg .ln{stroke:var(--cad);stroke-width:1.6;fill:none}
+.cadsvg .ln2{stroke:var(--cad);stroke-width:1;fill:none}
+.cadsvg .thin{stroke:var(--cadmute);stroke-width:.6}
+.cadsvg .thin2{stroke:var(--cadmute);stroke-width:.9}
+.cadsvg .ridge{stroke:var(--cad);stroke-width:1;stroke-dasharray:9 3 2 3;fill:none}
+.cadsvg .gird{stroke:var(--cad);stroke-width:3.2}
+.cadsvg .dim,.cadsvg .ext{stroke:var(--cad);stroke-width:.8}
+.cadsvg .tick{stroke:var(--cad);stroke-width:1.7}
+.cadsvg text{font-family:Arial,Helvetica,sans-serif;fill:var(--cad);paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+.cadsvg .dt{font-size:13px;font-weight:700}
+.cadsvg .ds{font-size:11px;font-weight:600}
+.cadsvg .note{font-size:11px;font-weight:700;letter-spacing:.02em}
+.cadsvg .q{font-size:15px;font-weight:800;fill:var(--red)}
+.cadsvg .hi{fill:var(--red)}
+.cadsvg .hatch{fill:url(#cadhatch)}
+.cadsvg .hatchln{stroke:var(--cadmute);stroke-width:.9}
+.cadsvg .wall{fill:var(--cadmute);fill-opacity:.45;stroke:var(--cad);stroke-width:1}
+.cadsvg .wood{fill:var(--cadwood);stroke:var(--cad);stroke-width:1}
+.cadsvg .woodl{fill:color-mix(in srgb,var(--cadwood) 40%,var(--paper));stroke:none}
+.cadsvg .woodf{fill:color-mix(in srgb,var(--cadwood) 70%,var(--paper));stroke:var(--cad);stroke-width:1}
+.cadsvg .pigl{fill:color-mix(in srgb,var(--blue) 16%,var(--paper))}
+.cadsvg .redl{stroke:var(--red);stroke-width:2.2}
+.cadsvg .band{fill:color-mix(in srgb,var(--blue) 9%,transparent);stroke:var(--blue);stroke-width:1;stroke-dasharray:5 3}
+.cadsvg .plyf{fill:color-mix(in srgb,var(--cadwood) 60%,var(--paper));stroke:var(--cad);stroke-width:1.4}
+.cadsvg .trussl{stroke:var(--cadmute);stroke-width:2;stroke-dasharray:6 4}
+.cadsvg .chordl{stroke:var(--cad);stroke-width:3;fill:none}
+.cadsvg .pt{fill:var(--cad)}
+.cadsvg .reqbar{fill:color-mix(in srgb,var(--red) 35%,transparent);stroke:var(--red)}
+.cadsvg .notebox,.cadsvg .cell{fill:none;stroke:var(--cad);stroke-width:1}
+.cadsvg .roofl{fill:color-mix(in srgb,var(--cadwood) 22%,var(--paper));stroke:var(--cad);stroke-width:1}
+.cadsvg .roofl2{fill:color-mix(in srgb,var(--blue) 9%,var(--paper));stroke:var(--cad);stroke-width:1.4}
+.cadsvg .walld{fill:none;stroke:var(--cad);stroke-width:1;stroke-dasharray:6 4}
+.zoomer{position:fixed;inset:0;z-index:100;background:var(--bg);overflow:auto;padding:12px}
+.zoomer #zx{position:sticky;top:0;left:0;z-index:2;margin-bottom:10px}
+.zoomer .zin{min-width:min(1100px,190vw);max-width:1100px;background:var(--paper);border:1px solid var(--rule2);border-radius:8px}
+.zoomer .zin svg{display:block;width:100%;height:auto}
+@media (max-width:560px){.qcard .cad{margin-left:-14px;margin-right:-14px;border-radius:0;border-left:0;border-right:0}}

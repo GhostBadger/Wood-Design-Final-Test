@@ -35,6 +35,15 @@
   function isRight(q, v) { if (q.type === 'mc') return v === q.ans; const n = parseNum(v); if (Number.isNaN(n)) return false; return Math.abs(n - q.ans) <= (q.tol || 0) + 1e-9; }
   const ansText = q => q.type === 'mc' ? q.choices[q.ans] : (q.unit === '$' ? TG.money(q.ans) : `${TG.fmt(q.ans, 3)} ${q.unit || ''}`);
 
+  /* Mark-style drawing for a question */
+  function cadHtml(q) { if (!q.plan || !window.DRAW) return ''; const d = window.DRAW.render(q.plan); if (!d) return ''; return `<figure class="cad" title="Tap to enlarge">${d.svg}<figcaption>Tap the drawing to enlarge</figcaption></figure>`; }
+  document.addEventListener('click', e => {
+    const f = e.target.closest('.cad'); if (!f || e.target.closest('.zoomer')) return;
+    const z = document.createElement('div'); z.className = 'zoomer'; z.innerHTML = `<button class="btn" id="zx">Close ✕</button><div class="zin">${f.querySelector('svg').outerHTML}</div>`;
+    document.body.appendChild(z); document.body.style.overflow = 'hidden';
+    const close = () => { z.remove(); document.body.style.overflow = ''; };
+    z.querySelector('#zx').onclick = close; z.addEventListener('click', ev => { if (ev.target === z) close(); });
+  });
   /* Render one question into el. opts: {onDone(ok), deferred (mock: no feedback), label} */
   function renderQ(el, q, opts = {}) {
     const order = q.type === 'mc' ? shuffle(q.choices.map((c, i) => i)) : null;
@@ -42,7 +51,7 @@
     el.innerHTML = `<div class="qcard">
       ${opts.label ? `<div class="qlabel">${opts.label}</div>` : ''}
       <div class="qmeta"><span class="chip">${esc(D.TOPICS[q.topic] || '')}</span>${q.src ? `<span class="chip src">${esc(q.src)}</span>` : ''}</div>
-      <div class="qtext">${q.q}</div>${img}${fig(q.qfig)}
+      <div class="qtext">${q.q}</div>${img}${cadHtml(q)}${fig(q.qfig)}
       ${q.type === 'mc' ? `<div class="choices">${order.map(i => `<button class="choice" data-i="${i}">${q.choices[i]}</button>`).join('')}</div>`
         : `<form class="numrow" autocomplete="off"><input class="num" inputmode="decimal" placeholder="Your answer" aria-label="Your answer"><span class="unit">${esc(q.unit || '')}</span><button class="btn primary" type="submit">Check</button></form>`}
       <div class="fb" aria-live="polite"></div></div>`;

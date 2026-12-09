@@ -203,6 +203,17 @@
     { id: 's-sheathe', topic: 'area', type: 'mc', src: 'On site', q: 'A quiz asks for sheathing "assuming no waste". You get 130.67 sheets. What do you write?', choices: ['131 (always round sheets up)', '130 (round to nearest)', '137 (add 5%)', '130.67'], ans: 0, why: S(['You can\'t buy part of a sheet: <b>round up</b>.', 'Only add waste when the question says so.']) }
   ];
 
+  /* drawings for the fixed questions */
+  (function () {
+    const B = { k: 'bldg', main: 36, len: 95, wing: 24, wl: 8, r: 7, roof: 'gable' }, BH = Object.assign({}, B, { roof: 'hip', sb: 6 });
+    const PL = { 'q2-1': B, 'q2-3': B, 'q2-4': B, 'q2-11': B, 'q2-8': BH, 'q2-9': BH, 'q2-10': BH,
+      'q2-2': { k: 'girder', plies: 5, top: 4, bot: 4 }, 'q2-5': { k: 'rows', mode: 'clb', rows: 9, len: 95 }, 'q2-6': { k: 'rows', mode: 'pig', len: 95, w: 10 },
+      'fa-4': { k: 'pig', d: '14-11-9' }, 'fb-1': { k: 'pig', d: '21-3-1' }, 'fa-5': { k: 'area', A: 1000, r: 6, roof: 'gable' }, 'fb-4': { k: 'area', A: 1500, r: 8, roof: 'hip' },
+      'q3-7': { k: 'rows', mode: 'clb', rows: 10, len: 159.875, dim: '159-10-8' }, 'q3-8': { k: 'lumber', size: '2x3', len: 8, n: 284 }, 'q3-1': { k: 'heel', wall: '2x4', req: '4-9' },
+      'fa-2': { k: 'tri', r: 11, b: 12 }, 'fa-3': { k: 'tri', r: 4, b: 17 }, 'fb-2': { k: 'tri', r: 7, b: 17 }, 'fb-5': { k: 'tri', r: 3, b: 12 }, 's-12bear': { k: 'heel', wall: '2x4', req: '3-12' } };
+    Q.forEach(q => { if (PL[q.id]) q.plan = PL[q.id]; });
+  })();
+
   /* ------------------------------------------------------------------ lessons */
   const IMG = p => `<figure class="pic"><img src="img/${p}.jpg" alt="" loading="lazy"><figcaption><a href="img/${p}.jpg" target="_blank" rel="noopener">Open full size ↗</a></figcaption></figure>`;
   const CROP = (id, cap) => `<figure class="pic"><img src="img/q/${id}-a.jpg" alt="" loading="lazy"><figcaption>${cap || ''}</figcaption></figure>`;
