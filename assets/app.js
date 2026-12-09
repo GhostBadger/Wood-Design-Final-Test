@@ -197,8 +197,8 @@
     $$('.plan input', app).forEach(c => c.addEventListener('change', () => { ST.plan[c.dataset.k] = c.checked; save(); c.closest('li').classList.toggle('done', c.checked); }));
   };
 
-  V.learn = (id) => {
-    if (id) return lesson(id);
+  V.learn = (id, at) => {
+    if (id) return lesson(id, at);
     app.innerHTML = `<h1>Learn</h1><p class="muted">12 short lessons, one idea per card. Each ends with a quick check.</p><div class="lessons">${D.LESSONS.map((L, i) => `<a class="lesson ${ST.lessons[L.id] ? 'done' : ''}" href="#learn/${L.id}"><span class="n">${i + 1}</span><span class="lt">${L.title}</span><span class="lm">${L.mins} min · ${L.cards.length} cards${ST.lessons[L.id] ? ' · ✓ done' : ''}</span></a>`).join('')}</div>`;
   };
 
@@ -245,16 +245,16 @@
     const esc = e => { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); } }; document.addEventListener('keydown', esc);
   }
 
-  function lesson(id) {
+  function lesson(id, at) {
     const i = D.LESSONS.findIndex(L => L.id === id), L = D.LESSONS[i]; if (!L) { location.hash = '#learn'; return; }
-    let c = 0; const total = L.cards.length + 1;
+    let c = at === 'check' ? L.cards.length : 0; const total = L.cards.length + 1;
     const draw = () => {
       const dots = Array.from({ length: total }, (_, k) => `<i class="${k === c ? 'on' : k < c ? 'past' : ''}"></i>`).join('');
       let body;
       if (c < L.cards.length) {
         const k = L.cards[c];
         body = cardHtml(k);
-      } else body = `<article class="card"><h2>Check yourself</h2><div id="lc"></div></article>`;
+      } else body = `<article class="card"><h2>Check yourself</h2><div id="lc"></div></article>${L.practice ? `<a class="btn primary prac" href="#practice/${L.id}">Practice ${L.practice.length} more, new numbers every time →</a>` : ''}`;
       app.innerHTML = `<div class="lhead"><a href="#learn" class="back">← Lessons</a><span>Lesson ${i + 1} of ${D.LESSONS.length}</span></div><h1 class="ltitle">${L.title}</h1><div class="dots">${dots}</div>${body}
         <div class="pager"><button class="btn" id="prev" ${c === 0 ? 'disabled' : ''}>← Back</button>${c < total - 1 ? `<button class="btn primary" id="next">Next →</button>` : (D.LESSONS[i + 1] ? `<a class="btn primary" href="#learn/${D.LESSONS[i + 1].id}">Next lesson →</a>` : `<a class="btn primary" href="#drill">Go drill →</a>`)}</div>`;
       fillUnitTable(app);
@@ -265,10 +265,10 @@
     draw();
   }
   function checks(L) {
-    const box = $('#lc'); let k = 0, right = 0; const ids = L.check.filter(x => QBY[x]);
+    const box = $('#lc'); let k = 0, right = 0; const qs = L.check.map(x => x.startsWith('G:') ? (TG.G[x.slice(2)] ? TG.G[x.slice(2)]() : null) : QBY[x]).filter(Boolean), ids = qs;
     const one = () => {
       if (k >= ids.length) { ST.lessons[L.id] = true; save(); box.innerHTML = `<div class="score">${right} / ${ids.length}</div><p>${right === ids.length ? 'Perfect. On to the next one.' : 'Read the explanations above again, then try the drill for this topic.'}</p><a class="btn" href="#drill/${L.topic}">Drill this topic →</a>`; return; }
-      const q = QBY[ids[k]]; const wrap = document.createElement('div'); box.innerHTML = ''; box.appendChild(wrap);
+      const q = qs[k]; const wrap = document.createElement('div'); box.innerHTML = ''; box.appendChild(wrap);
       renderQ(wrap, q, { label: `Question ${k + 1} of ${ids.length}`, onFlip: nv => { right += nv ? 1 : -1; }, onDone: ok => { if (ok) right++; const nb = document.createElement('button'); nb.className = 'btn primary'; nb.textContent = k + 1 < ids.length ? 'Next question →' : 'See score'; nb.onclick = () => { k++; one(); }; $('.fb', wrap).appendChild(nb); } });
     };
     one();
@@ -340,10 +340,10 @@
     const missed = fixed.filter(q => ST.seen[q.id] && ST.seen[q.id].last === 0);
     const unseen = fixed.filter(q => !ST.seen[q.id]);
     const gens = topics.flatMap(t => GEN_BY_TOPIC[t] || []);
-    const roll = Math.random();
-    if (missed.length && roll < 0.35) return missed[Math.floor(Math.random() * missed.length)];
-    if (unseen.length && roll < 0.7) return unseen[Math.floor(Math.random() * unseen.length)];
-    if (gens.length && roll < 0.9) { const g = TG.G[gens[Math.floor(Math.random() * gens.length)]](); return g; }
+    const roll = Math.random(), gs = gens.length ? (fixed.length < 8 ? 0.55 : 0.2) : 0;
+    if (missed.length && roll < 0.3) return missed[Math.floor(Math.random() * missed.length)];
+    if (gs && roll < 0.3 + gs) return TG.G[gens[Math.floor(Math.random() * gens.length)]]();
+    if (unseen.length && roll < 0.88) return unseen[Math.floor(Math.random() * unseen.length)];
     return fixed.length ? fixed[Math.floor(Math.random() * fixed.length)] : TG.G[gens[0]]();
   }
   V.drill = (topic) => {
@@ -394,6 +394,11 @@
     app.innerHTML = `<h1>Mark's real quizzes</h1><p class="muted">Same questions, same order, with step-by-step answers. Do them cold first.</p><a class="lesson new" href="#quiz/new"><span class="n">+</span><span class="lt">New practice quiz</span><span class="lm">A fresh Quiz-2-style building every time: 13 calculations + 4 on-site questions</span></a>${modeBox()}<div class="lessons">${names.map((n, i) => `<a class="lesson" href="#quiz/${i}"><span class="n">${i + 1}</span><span class="lt">${n}</span><span class="lm">${D.QUIZZES[n].length} questions${ST.best[n] != null ? ` · best ${ST.best[n]}/${D.QUIZZES[n].length}` : ''}</span></a>`).join('')}</div>`;
     wireModeBox(() => V.quiz());
   };
+  /* a fresh set of generated questions for one lesson (board feet: L12) */
+  V.practice = (id) => {
+    const L = D.LESSONS.find(x => x.id === id && x.practice); if (!L) { location.hash = '#learn'; return; }
+    runSet(L.practiceTitle || `Practice: ${L.title}`, shuffle(L.practice.map(k => TG.G[k]())), false, 0, `learn/${L.id}/check`);
+  };
   function runSet(title, qs, deferred, secs, back) {
     let k = 0, right = 0; const answers = [], given = []; let t0 = Date.now(), timer = null;
     app.innerHTML = `<div class="lhead"><a href="#${back || (deferred ? 'mock' : 'quiz')}" class="back">← Back</a><span id="tm"></span></div><h1 class="ltitle">${title}</h1><div class="dots">${qs.map(() => '<i></i>').join('')}</div><div id="sq"></div>`;
@@ -415,7 +420,7 @@
         const mins = Math.round((Date.now() - t0) / 60000);
         const show = qs.map((q, i) => i).filter(i => deferred || !answers[i]);
         const typedAny = show.some(i => given[i] && given[i].mode === 'type');
-        w.innerHTML = `<div class="card"><div class="score" id="ssc">${right} / ${qs.length}</div><p id="spc">${Math.round(100 * right / qs.length)}% · ${mins} min</p>${show.length ? `<h2>${deferred ? 'Review' : 'Go over the ones you missed'}</h2>${typedAny ? '<p class="muted">Written answers were marked on Mark\'s key ideas. If one says the same thing in other words, open it and tap <b>count it</b>: the score updates.</p>' : ''}${show.map(i => revHtml(qs[i], i)).join('')}` : ''}<div class="row"><a class="btn primary" href="#drill">Drill weak spots →</a></div></div>`;
+        w.innerHTML = `<div class="card"><div class="score" id="ssc">${right} / ${qs.length}</div><p id="spc">${Math.round(100 * right / qs.length)}% · ${mins} min</p>${show.length ? `<h2>${deferred ? 'Review' : 'Go over the ones you missed'}</h2>${typedAny ? '<p class="muted">Written answers were marked on Mark\'s key ideas. If one says the same thing in other words, open it and tap <b>count it</b>: the score updates.</p>' : ''}${show.map(i => revHtml(qs[i], i)).join('')}` : ''}<div class="row">${location.hash.startsWith('#practice/') ? `<a class="btn primary" href="${location.hash}">New set, new numbers →</a><a class="btn" href="#drill/price">Drill board feet</a>` : '<a class="btn primary" href="#drill">Drill weak spots →</a>'}</div></div>`;
         const upd = () => { $('#ssc', w).textContent = `${right} / ${qs.length}`; $('#spc', w).textContent = `${Math.round(100 * right / qs.length)}% · ${mins} min`; best(); };
         show.forEach(i => {
           const d = $(`details[data-i="${i}"]`, w), q = qs[i], st = given[i], box = $('.res', d);
@@ -590,6 +595,7 @@
     V[v](a, b); window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute('href') === location.hash && !e.defaultPrevented) { e.preventDefault(); route(); } });
   setInterval(() => { const c = $('#cd'); if (c) c.textContent = countdown(); }, 30000);
   route();
 })();

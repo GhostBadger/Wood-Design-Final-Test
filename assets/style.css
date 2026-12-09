@@ -457,3 +457,4 @@ details.rev .verdict{font-size:16px;font-weight:700;margin:8px 0 6px;padding:6px
 .ptcard span{font-size:14.5px;color:var(--mute)}
 .redtxt{color:var(--red)}
 .btn.ptq{width:100%}
+.btn.prac{display:block;width:100%;margin:12px 0 0;text-align:center;font-weight:700}

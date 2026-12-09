@@ -296,7 +296,8 @@
       { h: 'Board feet: start with one foot of the board', fig: ['bfteacher', 2, 3, 8], body: '<ol class="steps"><li>Draw one foot of it: 2" × 3" × 12" = <b>72 in³</b></li><li>One board foot is <b>144 in³</b> (12" × 12" × 1"): 72 ÷ 144 = <b>0.5 BdFt/Ft</b></li><li>× the length: 0.5 BdFt/Ft × 8 Ft = <b>4 BdFt</b> per piece</li></ol><table class="mini"><tr><th>Size</th><td>2x3</td><td>2x4</td><td>2x6</td><td>2x8</td><td>2x10</td><td>2x12</td></tr><tr><th>in³ per ft</th><td>72</td><td>96</td><td>144</td><td>192</td><td>240</td><td>288</td></tr><tr><th>BdFt / Ft</th><td>0.5</td><td>0.667</td><td>1</td><td>1.333</td><td>1.667</td><td>2</td></tr></table>', test: 'Show it his way: in³ per foot → ÷ 144 → BdFt/Ft → × length → × pieces. Nominal sizes (2" × 3"), not actual.' },
       { h: 'Then dollars', body: '<ol class="steps"><li>284 pcs × 4 BdFt = <b>1136 BdFt</b></li><li>Price = $1234 / M BdFt → 1234 ÷ 1000 = <b>$1.234 / BdFt</b></li><li>1136 BdFt × $1.234 = <b>$1401.824</b></li><li>+ HST × 1.13 = <b>$1,584.06</b></li></ol><p>That\'s Quiz 3 #8, exactly as Mark did it on the board.</p>' },
       { h: 'Sheet goods and the summary sheet', body: '<ul><li>Plywood: sheets × 32 sq ft. $949 / M Sq Ft → <b>$0.949 / sq ft</b>. (140 × 32 = 4480 sq ft × $0.949 = $4,251.52)</li><li>Summary sheet: Total Ft × BdFt/Ft = Total BdFt × $ per BdFt = Extension. (2350 Ft of 2x4 × 0.667 = 1566.7 BdFt × $1.257 = $1,969.30)</li><li>Add the extensions, then HST × 1.13.</li></ul>' }
-    ], check: ['q3-8', 'c-bf8', 'c-hst'] }
+    ], check: ['q3-8', 'c-bf8', 'G:bfPerFt', 'G:bfTotal', 'G:bfPricePer', 'G:bfCost', 'c-hst'],
+    practiceTitle: 'Board feet practice', practice: ['bfPerFt', 'bfPiece', 'bfTotal', 'bfPricePer', 'bfCostPre', 'bfCost', 'bfTotal', 'bfCost', 'tally', 'plyCost'] }
   ];
 
   /* ------------------------------------------------------------------ takeoffs */
