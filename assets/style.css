@@ -329,3 +329,42 @@ table.tk td:last-child{font-weight:700;text-align:right;white-space:nowrap;paddi
 
 .btn.revrow{width:100%;margin-top:12px;color:var(--blue);border-color:var(--blue);font-weight:700}
 .btn.revrow svg{width:18px;height:18px;flex:none}
+
+/* ---------- written answers (Type it) ---------- */
+.amode{margin-left:auto;display:inline-flex;border:1.5px solid var(--rule2);border-radius:999px;overflow:hidden;background:var(--bg);flex:none}
+.amode button{font:inherit;font-size:13.5px;font-weight:650;border:0;background:transparent;color:var(--mute);padding:5px 12px;min-height:34px;cursor:pointer}
+.amode button+button{border-left:1.5px solid var(--rule2)}
+.amode button[aria-pressed=true]{background:var(--pri);color:var(--prifg)}
+.amode.big button{font-size:15px;padding:8px 16px;min-height:42px}
+.modebox{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1.5px solid var(--rule2);border-radius:var(--r);padding:12px 14px;margin:12px 0 16px;background:var(--sheet)}
+.modebox>div:first-child{flex:1 1 260px;display:grid;gap:2px}.modebox span{color:var(--mute);font-size:15px}
+.modebox .amode{margin-left:0}
+.tip{font-size:15px;border-left:4px solid var(--wood);background:var(--woodl);padding:8px 12px;border-radius:0 8px 8px 0;margin:8px 0 12px}
+.typerow{display:grid;gap:8px}
+.tans{font:inherit;font-size:17px;line-height:1.45;padding:10px 12px;border-radius:10px;border:1.5px solid var(--mute);background:var(--bg);color:var(--ink);width:100%;min-height:104px;resize:vertical;box-sizing:border-box}
+.tans:focus,.num:focus{outline:3px solid color-mix(in srgb,var(--focus) 35%,transparent);outline-offset:1px}
+.tans.right{border-color:var(--good);background:var(--goodbg)}.tans.wrong{border-color:var(--bad);background:var(--badbg)}
+.tans:disabled,.num:disabled{color:var(--ink);-webkit-text-fill-color:var(--ink);opacity:1}
+.trow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.thint{font-size:14px;color:var(--mute);flex:1 1 200px}
+.num{width:14em}
+.choice.picked,.tans.picked,.num.picked{border-color:var(--ink);border-width:2.5px;background:var(--sheet)}
+.verdict.half{background:color-mix(in srgb,var(--hi) 40%,var(--bg));color:var(--ink)}
+.ideas{border:1.5px solid var(--rule2);border-radius:10px;padding:10px 12px;margin:10px 0;background:var(--bg)}
+.ideas .ih{font-size:12.5px;font-weight:750;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin-bottom:6px}
+.ideas ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ideas li{display:grid;grid-template-columns:1.4em 1fr;gap:4px;font-size:16px;line-height:1.35}
+.ideas li .mk{font-weight:800}
+.ideas li.hit .mk{color:var(--good)}.ideas li.miss .mk{color:var(--bad)}.ideas li.opt.miss{color:var(--mute)}.ideas li.opt.miss .mk{color:var(--mute)}
+.ideas li small{color:var(--mute)}
+.markans{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:16px}
+.markans b,.yours b{display:block;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin-bottom:2px}
+.yours{border-left:4px solid var(--rule2);padding:6px 10px;margin:10px 0;white-space:pre-wrap}
+.readas{font-size:15px;color:var(--mute);margin:4px 0 6px}
+.ovr{margin:8px 0 4px}
+.fb .ovr .btn,details.rev .ovr .btn{width:auto;margin-top:4px}
+.btn.ghost{border-color:transparent;color:var(--mute);text-decoration:underline;text-underline-offset:3px;padding-left:4px;padding-right:4px}
+details.rev .res{margin:6px 0}
+details.rev summary .mk{display:inline-block;width:1.1em}
+@media (max-width:560px){.amode{margin-left:0}.qmeta .amode{width:100%}.qmeta .amode button{flex:1}}
+details.rev .verdict{font-size:16px;font-weight:700;margin:8px 0 6px;padding:6px 10px;border-radius:8px}

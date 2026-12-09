@@ -19,6 +19,15 @@
     if (q.id) { const z = ST.seen[q.id] = ST.seen[q.id] || { r: 0, w: 0 }; ok ? z.r++ : z.w++; z.last = ok ? 1 : 0; }
     save();
   }
+  /* "Count it" override: move one answer from wrong to right (or back) */
+  function flip(q, from, to) {
+    if (from === to) return;
+    const s = ST.stats[q.topic];
+    if (s) { if (to) { s.r++; s.w = Math.max(0, s.w - 1); } else { s.w++; s.r = Math.max(0, s.r - 1); } const rc = s.recent || [], k = rc.lastIndexOf(from ? 1 : 0); if (k >= 0) rc[k] = to ? 1 : 0; }
+    const z = q.id && ST.seen[q.id];
+    if (z) { if (to) { z.r++; z.w = Math.max(0, z.w - 1); } else { z.w++; z.r = Math.max(0, z.r - 1); } z.last = to ? 1 : 0; }
+    save();
+  }
   const pct = t => { const s = ST.stats[t]; if (!s || !s.recent || !s.recent.length) return null; return Math.round(100 * s.recent.reduce((a, b) => a + b, 0) / s.recent.length); };
 
   /* ---------------- figures ---------------- */
@@ -30,10 +39,42 @@
     t.innerHTML = h + '</table>';
   }
 
-  /* ---------------- answer checking ---------------- */
-  function parseNum(s) { const m = String(s).replace(/[, $]/g, '').match(/-?\d*\.?\d+/); return m ? parseFloat(m[0]) : NaN; }
-  function isRight(q, v) { if (q.type === 'mc') return v === q.ans; const n = parseNum(v); if (Number.isNaN(n)) return false; return Math.abs(n - q.ans) <= (q.tol || 0) + 1e-9; }
+  /* ---------------- answer checking (assets/ideas.js does the reading) ---------------- */
+  const IDE = window.IDEAS;
   const ansText = q => q.type === 'mc' ? q.choices[q.ans] : (q.unit === '$' ? TG.money(q.ans) : `${TG.fmt(q.ans, 3)} ${q.unit || ''}`);
+  const valText = (q, v) => q.unit === '$' ? TG.money(v) : `${TG.fmt(v, 4)} ${q.unit || ''}`.trim();
+  const FORMS = ['ft-in-16', 'in-16', 'ft-in→in', 'mixed', 'frac'];
+  function numNote(q, r) {
+    if (!r) return '';
+    if (r.none) return 'No number found in your answer.';
+    if (r.ok && r.close) return `Close enough: the key says <b>${ansText(q)}</b>. On paper, give the same decimals as the question asks.`;
+    if (!r.ok && r.strict && r.read && FORMS.includes(r.read.how)) return `This one wants the conversion done: write it in decimal ${q.unit === 'ft' ? 'feet' : 'inches'}.`;
+    if (r.read && r.read.how !== 'plain') return `Read “${esc(r.read.src)}” as <b>${valText(q, r.read.v)}</b>.`;
+    return '';
+  }
+  /* The result block under an answer: verdict, Mark's key ideas, the "count it" override */
+  function resultHtml(q, st) {
+    if (st.mode === 'mc') return `<div class="verdict ${st.ok ? 'good' : 'bad'}">${st.ok ? '✓ Right' : '✗ Not quite'}${st.ok ? '' : ` · answer: <b>${ansText(q)}</b>`}</div>`;
+    const fb = st.ok ? `<button class="btn small ghost flip" type="button" data-f="0">Not what I meant: count it wrong</button>`
+      : `<button class="btn small flip" type="button" data-f="1">${st.mode === 'num' ? 'My answer means the same thing: count it ✓' : 'I said the same thing: count it ✓'}</button>`;
+    if (st.mode === 'num') {
+      const note = numNote(q, st.res);
+      return `<div class="verdict ${st.ok ? 'good' : 'bad'}">${st.ok ? (st.flipped ? '✓ Counted right' : '✓ Right') : '✗ Not quite'}${st.ok && !st.flipped ? '' : ` · answer: <b>${ansText(q)}</b>`}</div>${note ? `<div class="readas">${note}</div>` : ''}<div class="ovr">${fb}</div>`;
+    }
+    const r = st.res;
+    const v = st.flipped ? (st.ok ? ['good', '✓ Counted right'] : ['bad', '✗ Counted wrong']) : !r ? ['bad', 'Check yours against Mark\'s answer'] : r.ok ? ['good', '✓ Right: you got the key ideas'] : r.got ? ['half', `½ Half there: ${r.got} of ${r.need} key ideas`] : ['bad', '✗ Not quite'];
+    const list = r ? `<div class="ideas"><div class="ih">What Mark looks for</div><ul>${r.items.map(x => `<li class="${x.ok ? 'hit' : 'miss'}${x.opt ? ' opt' : ''}"><span class="mk">${x.ok ? '✓' : x.opt ? '–' : '✗'}</span><span>${x.opt ? '<i>Bonus:</i> ' : ''}${esc(x.l)}${x.implied ? ' <small>(implied)</small>' : ''}${x.bad ? ' <small>(your answer says the opposite)</small>' : ''}</span></li>`).join('')}</ul></div>` : '';
+    return `<div class="verdict ${v[0]}">${v[1]}</div>${list}<div class="markans"><b>Mark's answer</b>${q.choices[q.ans]}</div><div class="ovr">${fb}</div>`;
+  }
+  function paintRes(box, q, st, onFlip) {
+    box.innerHTML = resultHtml(q, st);
+    $$('.flip', box).forEach(b => b.onclick = () => {
+      const nv = b.dataset.f === '1'; if (nv === st.ok) return;
+      flip(q, st.ok, nv); st.ok = nv; st.flipped = true;
+      paintRes(box, q, st, onFlip); if (onFlip) onFlip(nv);
+    });
+  }
+  const modeToggle = (typed, big) => `<div class="amode${big ? ' big' : ''}" role="group" aria-label="How to answer"><button type="button" data-m="mc" aria-pressed="${!typed}">Choices</button><button type="button" data-m="type" aria-pressed="${typed}">Type it</button></div>`;
 
   /* Mark-style drawing for a question */
   function cadHtml(q) { if (!q.plan || !window.DRAW) return ''; const d = window.DRAW.render(q.plan); if (!d) return ''; const can = window.STEPS && window.STEPS.has(q.plan); return `<figure class="cad" title="Tap to enlarge">${d.svg}<figcaption><span>Tap the drawing to enlarge</span>${can ? '<button class="stepcap" type="button">▶ Show me the steps</button>' : ''}</figcaption></figure>`; }
@@ -63,44 +104,73 @@
     show();
     figEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  /* Render one question into el. opts: {onDone(ok), deferred (mock: no feedback), label} */
+  /* Render one question into el.
+     opts: {onDone(ok, val, st), onFlip(ok) after a "count it" override, deferred (mock: no feedback), label}
+     Multiple-choice questions can be answered from the choices or typed in your own words (ST.mode). */
   function renderQ(el, q, opts = {}) {
-    const order = q.type === 'mc' ? shuffle(q.choices.map((c, i) => i)) : null;
+    const mode = q.type !== 'mc' ? 'num' : ST.mode === 'type' ? 'type' : 'mc';
+    const order = mode === 'mc' ? shuffle(q.choices.map((c, i) => i)) : null;
     const img = q.img ? `<figure class="crop"><a class="zoom" href="img/q/${q.img}.jpg" target="_blank" rel="noopener"><img src="img/q/${q.img}.jpg" alt="Part of the truss drawing" data-a="img/q/${q.img}-a.jpg"></a><figcaption>Tap the picture to zoom · ${q.full ? `<a href="img/full/${q.full}.jpg" target="_blank" rel="noopener">Open the whole drawing ↗</a>` : ''}</figcaption></figure>` : '';
+    const save1 = opts.deferred ? 'Save answer' : 'Check';
+    const input = mode === 'mc' ? `<div class="choices">${order.map(i => `<button class="choice" data-i="${i}">${q.choices[i]}</button>`).join('')}</div>`
+      : mode === 'type' ? `<form class="typerow" autocomplete="off"><textarea class="tans" rows="3" placeholder="Write it the way you would on Mark's test" aria-label="Your answer"></textarea><div class="trow"><span class="thint">Any wording. It looks for Mark's key ideas, not exact words.</span><button class="btn primary" type="submit">${save1}</button></div></form>`
+      : `<form class="numrow" autocomplete="off"><input class="num" placeholder="Your answer" aria-label="Your answer" autocapitalize="off" spellcheck="false"><span class="unit">${esc(q.unit || '')}</span><button class="btn primary" type="submit">${save1}</button></form>`;
     el.innerHTML = `<div class="qcard">
       ${opts.label ? `<div class="qlabel">${opts.label}</div>` : ''}
-      <div class="qmeta"><span class="chip">${esc(D.TOPICS[q.topic] || '')}</span>${q.src ? `<span class="chip src">${esc(q.src)}</span>` : ''}</div>
+      <div class="qmeta"><span class="chip">${esc(D.TOPICS[q.topic] || '')}</span>${q.src ? `<span class="chip src">${esc(q.src)}</span>` : ''}${q.type === 'mc' ? modeToggle(mode === 'type') : ''}</div>
       <div class="qtext">${q.q}</div>${img}${cadHtml(q)}${fig(q.qfig)}
-      ${q.type === 'mc' ? `<div class="choices">${order.map(i => `<button class="choice" data-i="${i}">${q.choices[i]}</button>`).join('')}</div>`
-        : `<form class="numrow" autocomplete="off"><input class="num" inputmode="decimal" placeholder="Your answer" aria-label="Your answer"><span class="unit">${esc(q.unit || '')}</span><button class="btn primary" type="submit">Check</button></form>`}
+      ${input}
       ${opts.deferred ? '' : (() => { const [lid] = learnFor(q), n = D.LESSONS.findIndex(x => x.id === lid) + 1; return `<button class="btn revrow" type="button">${BOOK}Stuck? Review how to do this (Lesson ${n})</button>`; })()}
       <div class="fb" aria-live="polite"></div></div>`;
+    const st = { mode, ok: false, res: null, val: null, flipped: false };
     let done = false;
     const finish = (val) => {
       if (done) return; done = true;
-      const ok = isRight(q, val);
-      if (q.type === 'mc') $$('.choice', el).forEach(b => { b.disabled = true; const i = +b.dataset.i; if (i === q.ans) b.classList.add('right'); else if (i === val) b.classList.add('wrong'); });
-      else { const inp = $('.num', el); inp.disabled = true; inp.classList.add(ok ? 'right' : 'wrong'); $('.numrow button', el).disabled = true; }
-      const im = $('.crop img', el); if (im) { im.src = im.dataset.a; im.parentNode.href = im.dataset.a; }
-      if (!opts.deferred) { const rr = $('.revrow', el); if (rr) rr.remove(); }
+      st.val = val;
+      if (mode === 'mc') st.ok = val === q.ans;
+      else if (mode === 'type') { st.res = IDE.grade(q, val); st.ok = !!(st.res && st.res.ok); }
+      else { st.res = IDE.num(q, val); st.ok = st.res.ok; }
+      record(q, st.ok);
+      const am = $('.amode', el); if (am) am.remove();
+      if (mode === 'mc') $$('.choice', el).forEach(b => { b.disabled = true; const i = +b.dataset.i; if (opts.deferred) { if (i === val) b.classList.add('picked'); } else if (i === q.ans) b.classList.add('right'); else if (i === val) b.classList.add('wrong'); });
+      else { const inp = $(mode === 'type' ? '.tans' : '.num', el); inp.disabled = true; inp.classList.add(opts.deferred ? 'picked' : st.ok ? 'right' : 'wrong'); $('form button', el).disabled = true; const tr = $('.trow', el); if (tr) tr.remove(); }
       if (!opts.deferred) {
+        const im = $('.crop img', el); if (im) { im.src = im.dataset.a; im.parentNode.href = im.dataset.a; }
+        const rr = $('.revrow', el); if (rr) rr.remove();
         const canStep = q.plan && window.STEPS && window.STEPS.has(q.plan);
-        $('.fb', el).innerHTML = `<div class="verdict ${ok ? 'good' : 'bad'}">${ok ? '✓ Right' : '✗ Not quite'}${ok ? '' : ` · answer: <b>${ansText(q)}</b>`}</div>${canStep ? `<button class="btn stepbtn${ok ? '' : ' primary'}" type="button">▶ Show me the steps on the drawing</button>` : ''}<div class="why">${q.why}</div>${fig(q.fig)}`;
+        $('.fb', el).innerHTML = `<div class="res"></div>${canStep ? `<button class="btn stepbtn${st.ok ? '' : ' primary'}" type="button">▶ Show me the steps on the drawing</button>` : ''}<div class="why">${q.why}</div>${fig(q.fig)}`;
+        paintRes($('.fb .res', el), q, st, nv => {
+          const inp = $('.tans, .num', el); if (inp) { inp.classList.toggle('right', nv); inp.classList.toggle('wrong', !nv); }
+          if (opts.onFlip) opts.onFlip(nv);
+        });
         if (canStep) $('.stepbtn', el).onclick = () => stepMode(el, q);
         { const [lid] = learnFor(q), L = D.LESSONS.find(x => x.id === lid); const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'btn revbtn2'; rb.innerHTML = `${BOOK}Review how to do this (Lesson ${D.LESSONS.indexOf(L) + 1})`; rb.onclick = () => openReview(q); const why = $('.fb .why', el); why.parentNode.insertBefore(rb, why); }
         setTimeout(() => { const v = $('.fb .verdict', el); if (v) v.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
       }
-      if (opts.onDone) opts.onDone(ok, val);
+      if (opts.onDone) opts.onDone(st.ok, val, st);
     };
     const sc = $('.stepcap', el); if (sc) sc.onclick = ev => { ev.stopPropagation(); stepMode(el, q); };
     const rv = $('.revrow', el); if (rv) rv.onclick = () => openReview(q);
-    if (q.type === 'mc') $$('.choice', el).forEach(b => b.addEventListener('click', () => finish(+b.dataset.i)));
-    else { const f = $('form', el); f.addEventListener('submit', e => { e.preventDefault(); const v = $('.num', el).value; if (v.trim() === '') { $('.num', el).focus(); return; } finish(v); }); if (!opts.noFocus) setTimeout(() => { if (window.innerWidth > 700) $('.num', el).focus(); }, 30); }
+    $$('.amode button', el).forEach(b => b.onclick = () => {
+      if (done || b.getAttribute('aria-pressed') === 'true') return;
+      ST.mode = b.dataset.m; save(); renderQ(el, q, Object.assign({}, opts, { focus: true }));
+    });
+    if (mode === 'mc') $$('.choice', el).forEach(b => b.addEventListener('click', () => finish(+b.dataset.i)));
+    else {
+      const f = $('form', el), inp = $(mode === 'type' ? '.tans' : '.num', el);
+      f.addEventListener('submit', e => { e.preventDefault(); const v = inp.value; if (v.trim() === '') { inp.focus(); return; } finish(v); });
+      if (mode === 'type') inp.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { cancelable: true })); } });
+      if (!opts.noFocus) setTimeout(() => { if (opts.focus || window.innerWidth > 700) inp.focus({ preventScroll: !opts.focus }); }, 30);
+    }
     return { reveal: () => { $('.fb', el).innerHTML = `<div class="why">${q.why}</div>`; } };
   }
   window.__renderQ = (el, q) => renderQ(el, q, {});
   window.__learnFor = q => learnFor(q);
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  /* Page-level answer style switch (quizzes, mock test) */
+  const modeBox = () => `<div class="modebox"><div><b>Answer style</b><span>Mark's real test is all written. With <b>Type it</b> you write each answer in your own words and it's marked on his key ideas. Number questions are always typed.</span></div>${modeToggle(ST.mode === 'type', true)}</div>`;
+  const wireModeBox = redraw => $$('.modebox .amode button', app).forEach(b => b.onclick = () => { ST.mode = b.dataset.m; save(); redraw(); });
 
   /* ---------------- views ---------------- */
   const V = {};
@@ -117,7 +187,7 @@
   V.home = () => {
     const tops = Object.keys(D.TOPICS);
     app.innerHTML = `<section class="hero"><h1>Truss test: ready by 2 PM</h1><p class="lede" id="cd">${countdown()}</p>
-      <div class="bigbtns"><a class="btn primary" href="#learn">Start learning</a><a class="btn" href="#drill">Drill</a><a class="btn" href="#mock">Mock test</a></div></section>
+      <div class="bigbtns"><a class="btn primary" href="#learn">Start learning</a><a class="btn" href="#drill">Drill</a><a class="btn" href="#mock">Mock test</a></div>${ST.mode === 'type' ? '' : '<p class="tip">Mark\'s test is all written answers. On any multiple-choice question, tap <b>Type it</b> to answer in your own words instead. It\'s marked on his key ideas, not exact wording.</p>'}</section>
       <section><h2>Tonight → tomorrow</h2><p class="muted">Tick each block when it's done. It saves on this device.</p>${D.PLAN.map(([day, rows], di) => `<h3>${day}</h3><ol class="plan">${rows.map(([t, txt, href], i) => { const k = di + '-' + i; return `<li class="${ST.plan[k] ? 'done' : ''}"><label><input type="checkbox" data-k="${k}" ${ST.plan[k] ? 'checked' : ''}><span class="t">${t}</span><span class="x">${txt}</span></label>${href ? `<a href="${href}" class="go">Go →</a>` : ''}</li>`; }).join('')}</ol>`).join('')}</section>
       <section><h2>How ready are you?</h2><p class="muted">Last 10 answers per topic. Green = 80%+.</p><div class="bars">${tops.map(t => { const p = pct(t); return `<a class="bar" href="#drill/${t}"><span class="bl">${D.TOPICS[t]}</span><span class="track"><i style="width:${p == null ? 0 : p}%" class="${p == null ? '' : p >= 80 ? 'g' : p >= 50 ? 'y' : 'r'}"></i></span><span class="bp">${p == null ? '–' : p + '%'}</span></a>`; }).join('')}</div></section>
       <section><h2>What the test covers</h2><p class="muted">Last year's truss test review list, linked to the drills.</p><ul class="review">${D.REVIEW.map(([t, k]) => `<li><a href="#drill/${k}">${t}</a></li>`).join('')}</ul></section>`;
@@ -196,7 +266,7 @@
     const one = () => {
       if (k >= ids.length) { ST.lessons[L.id] = true; save(); box.innerHTML = `<div class="score">${right} / ${ids.length}</div><p>${right === ids.length ? 'Perfect. On to the next one.' : 'Read the explanations above again, then try the drill for this topic.'}</p><a class="btn" href="#drill/${L.topic}">Drill this topic →</a>`; return; }
       const q = QBY[ids[k]]; const wrap = document.createElement('div'); box.innerHTML = ''; box.appendChild(wrap);
-      renderQ(wrap, q, { label: `Question ${k + 1} of ${ids.length}`, onDone: ok => { record(q, ok); if (ok) right++; const nb = document.createElement('button'); nb.className = 'btn primary'; nb.textContent = k + 1 < ids.length ? 'Next question →' : 'See score'; nb.onclick = () => { k++; one(); }; $('.fb', wrap).appendChild(nb); } });
+      renderQ(wrap, q, { label: `Question ${k + 1} of ${ids.length}`, onFlip: nv => { right += nv ? 1 : -1; }, onDone: ok => { if (ok) right++; const nb = document.createElement('button'); nb.className = 'btn primary'; nb.textContent = k + 1 < ids.length ? 'Next question →' : 'See score'; nb.onclick = () => { k++; one(); }; $('.fb', wrap).appendChild(nb); } });
     };
     one();
   }
@@ -277,7 +347,7 @@
     const all = Object.keys(D.TOPICS);
     let sel = topic && D.TOPICS[topic] ? [topic] : all.slice();
     let streak = 0, n = 0, right = 0, last = null;
-    app.innerHTML = `<h1>Drill</h1><p class="muted">Fresh numbers every time, plus every real quiz question. Missed ones come back.</p>
+    app.innerHTML = `<h1>Drill</h1><p class="muted">Fresh numbers every time, plus every real quiz question. Missed ones come back.</p>${ST.mode === 'type' ? '' : '<p class="tip">Mark\'s test has no multiple choice. Tap <b>Type it</b> on a question to answer in your own words. Your choice sticks.</p>'}
       <div class="topics">${all.map(t => `<button class="tchip" data-t="${t}" aria-pressed="${sel.includes(t)}">${D.TOPICS[t]}${pct(t) != null ? ` <small>${pct(t)}%</small>` : ''}</button>`).join('')}</div>
       <div class="row"><button class="btn small" id="allT">Everything</button><button class="btn small" id="weakT">My 3 weakest</button><button class="btn small" id="calcT">Calculations only</button></div>
       <div class="streak" id="sk"></div><div id="dq"></div>`;
@@ -286,9 +356,11 @@
     $('#allT').onclick = () => setSel(all.slice());
     $('#weakT').onclick = () => setSel(all.map(t => [t, pct(t) == null ? 40 : pct(t)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]));
     $('#calcT').onclick = () => setSel(['geo', 'area', 'pig', 'diag', 'price', 'fascia', 'bc']);
+    let pre = 0;
+    const sk = () => { $('#sk').innerHTML = `${right}/${n} right${streak >= 3 ? ` · 🔥 ${streak} in a row` : ''}`; };
     const go = () => {
       const q = nextDrillQ(sel, last && last.id); last = q;
-      const el = $('#dq'); renderQ(el, q, { onDone: ok => { record(q, ok); n++; if (ok) { right++; streak++; } else streak = 0; $('#sk').innerHTML = `${right}/${n} right${streak >= 3 ? ` · 🔥 ${streak} in a row` : ''}`; const nb = document.createElement('button'); nb.className = 'btn primary'; nb.textContent = 'Next →'; nb.onclick = go; $('.fb', el).appendChild(nb); nb.focus({ preventScroll: true }); } });
+      const el = $('#dq'); renderQ(el, q, { onFlip: nv => { right += nv ? 1 : -1; streak = nv ? pre + 1 : 0; sk(); }, onDone: ok => { n++; pre = streak; if (ok) { right++; streak++; } else streak = 0; sk(); const nb = document.createElement('button'); nb.className = 'btn primary'; nb.textContent = 'Next →'; nb.onclick = go; $('.fb', el).appendChild(nb); nb.focus({ preventScroll: true }); } });
     };
     go();
   };
@@ -305,7 +377,7 @@
       if (k === 0) { app.innerHTML = `<div class="lhead"><a href="#draw" class="back" id="dback">← All drawings</a><span></span></div><div id="dqw"></div>`; $('#dback').onclick = e => { e.preventDefault(); V.draw(); window.scrollTo(0, 0); }; }
       const w = $('#dqw'); window.scrollTo(0, 0);
       if (k >= ids.length) { w.innerHTML = `<div class="card"><div class="score">${right} / ${ids.length}</div><p>Drawing questions done.</p></div>`; return; }
-      const q = QBY[ids[k]]; renderQ(w, q, { label: ids.length > 1 ? `${k + 1} of ${ids.length}` : '', onDone: ok => { record(q, ok); const nb = document.createElement('button'); nb.className = 'btn primary'; nb.textContent = k + 1 < ids.length ? 'Next →' : 'Done'; nb.onclick = () => run(ids, k + 1, right + (ok ? 1 : 0)); $('.fb', w).appendChild(nb); } });
+      const q = QBY[ids[k]]; let cur = false; renderQ(w, q, { label: ids.length > 1 ? `${k + 1} of ${ids.length}` : '', onFlip: nv => { cur = nv; }, onDone: ok => { cur = ok; const nb = document.createElement('button'); nb.className = 'btn primary'; nb.textContent = k + 1 < ids.length ? 'Next →' : 'Done'; nb.onclick = () => run(ids, k + 1, right + (cur ? 1 : 0)); $('.fb', w).appendChild(nb); } });
     };
     $$('.dq', app).forEach(b => b.onclick = () => run([b.dataset.id]));
     $('#drawAll').onclick = () => run(qs.map(q => q.id));
@@ -316,25 +388,45 @@
     const names = Object.keys(D.QUIZZES);
     if (name != null && names[+name]) return runSet(names[+name], D.QUIZZES[names[+name]].map(id => QBY[id]), false);
     if (name === 'new') { const fixed = shuffle(D.Q.filter(q => q.type === 'mc' && (q.src === 'On site' || /Quiz [23]/.test(q.src || '')))).slice(0, 4); return runSet('Practice quiz: a new building', TG.makeQuiz().concat(fixed), false); }
-    app.innerHTML = `<h1>Mark's real quizzes</h1><p class="muted">Same questions, same order, with step-by-step answers. Do them cold first.</p><a class="lesson new" href="#quiz/new"><span class="n">+</span><span class="lt">New practice quiz</span><span class="lm">A fresh Quiz-2-style building every time: 13 calculations + 4 on-site questions</span></a><div class="lessons">${names.map((n, i) => `<a class="lesson" href="#quiz/${i}"><span class="n">${i + 1}</span><span class="lt">${n}</span><span class="lm">${D.QUIZZES[n].length} questions${ST.best[n] != null ? ` · best ${ST.best[n]}/${D.QUIZZES[n].length}` : ''}</span></a>`).join('')}</div>`;
+    app.innerHTML = `<h1>Mark's real quizzes</h1><p class="muted">Same questions, same order, with step-by-step answers. Do them cold first.</p><a class="lesson new" href="#quiz/new"><span class="n">+</span><span class="lt">New practice quiz</span><span class="lm">A fresh Quiz-2-style building every time: 13 calculations + 4 on-site questions</span></a>${modeBox()}<div class="lessons">${names.map((n, i) => `<a class="lesson" href="#quiz/${i}"><span class="n">${i + 1}</span><span class="lt">${n}</span><span class="lm">${D.QUIZZES[n].length} questions${ST.best[n] != null ? ` · best ${ST.best[n]}/${D.QUIZZES[n].length}` : ''}</span></a>`).join('')}</div>`;
+    wireModeBox(() => V.quiz());
   };
   function runSet(title, qs, deferred, secs) {
-    let k = 0, right = 0; const answers = []; let t0 = Date.now(), timer = null;
+    let k = 0, right = 0; const answers = [], given = []; let t0 = Date.now(), timer = null;
     app.innerHTML = `<div class="lhead"><a href="#${deferred ? 'mock' : 'quiz'}" class="back">← Back</a><span id="tm"></span></div><h1 class="ltitle">${title}</h1><div class="dots">${qs.map(() => '<i></i>').join('')}</div><div id="sq"></div>`;
     if (secs) { const tick = () => { const left = secs - Math.floor((Date.now() - t0) / 1000); if (!$('#tm')) { clearInterval(timer); return; } $('#tm').textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : 'Time!'; $('#tm').className = left < 300 ? 'late' : ''; }; tick(); timer = setInterval(tick, 1000); }
     const dots = () => $$('.dots i', app).forEach((d, i) => { d.className = i === k ? 'on' : (answers[i] == null ? '' : (deferred ? 'past' : (answers[i] ? 'ok' : 'no'))); });
+    const best = () => { if (ST.best[title] == null || right > ST.best[title]) { ST.best[title] = right; save(); } };
+    const qsum = q => q.q.replace(/<div class="given">.*?<\/div>/, '').replace(/<[^>]+>/g, '').slice(0, 110);
+    const revHtml = (q, i) => {
+      const st = given[i] || {}, ok = answers[i];
+      const yours = st.mode === 'mc' ? (st.val != null ? q.choices[st.val] : '–') : esc(st.val || '–');
+      return `<details class="rev ${ok ? 'ok' : 'no'}" data-i="${i}"><summary><span class="mk">${ok ? '✓' : '✗'}</span> ${qsum(q)}</summary>
+        <div class="yours"><b>Your answer</b>${yours}</div>${st.mode === 'mc' || !st.mode ? `<p><b>Answer:</b> ${ansText(q)}</p>` : '<div class="res"></div>'}
+        <div class="why">${q.why}</div><button class="btn small revq" type="button">${BOOK}Review how to do this</button></details>`;
+    };
     const one = () => {
       dots(); const w = $('#sq');
       if (k >= qs.length) {
-        clearInterval(timer);
-        if (!ST.best[title] || right > ST.best[title]) ST.best[title] = right; save();
+        clearInterval(timer); best();
         const mins = Math.round((Date.now() - t0) / 60000);
-        w.innerHTML = `<div class="card"><div class="score">${right} / ${qs.length}</div><p>${Math.round(100 * right / qs.length)}% · ${mins} min</p>${(deferred || answers.some(x => !x)) ? '<h2>' + (deferred ? 'Review' : 'Go over the ones you missed') + '</h2>' + qs.map((q, i) => (!deferred && answers[i]) ? '' : `<details class="rev ${answers[i] ? 'ok' : 'no'}"><summary>${answers[i] ? '✓' : '✗'} ${q.q.replace(/<div class="given">.*?<\/div>/, '').replace(/<[^>]+>/g, '').slice(0, 110)}</summary><p><b>Answer:</b> ${ansText(q)}</p>${q.why}<button class="btn small revq" type="button" data-i="${i}">${BOOK}Review how to do this</button></details>`).join('') : ''}<div class="row"><a class="btn primary" href="#drill">Drill weak spots →</a></div></div>`;
-        $$('.revq', w).forEach(b => b.onclick = () => openReview(qs[+b.dataset.i]));
+        const show = qs.map((q, i) => i).filter(i => deferred || !answers[i]);
+        const typedAny = show.some(i => given[i] && given[i].mode === 'type');
+        w.innerHTML = `<div class="card"><div class="score" id="ssc">${right} / ${qs.length}</div><p id="spc">${Math.round(100 * right / qs.length)}% · ${mins} min</p>${show.length ? `<h2>${deferred ? 'Review' : 'Go over the ones you missed'}</h2>${typedAny ? '<p class="muted">Written answers were marked on Mark\'s key ideas. If one says the same thing in other words, open it and tap <b>count it</b>: the score updates.</p>' : ''}${show.map(i => revHtml(qs[i], i)).join('')}` : ''}<div class="row"><a class="btn primary" href="#drill">Drill weak spots →</a></div></div>`;
+        const upd = () => { $('#ssc', w).textContent = `${right} / ${qs.length}`; $('#spc', w).textContent = `${Math.round(100 * right / qs.length)}% · ${mins} min`; best(); };
+        show.forEach(i => {
+          const d = $(`details[data-i="${i}"]`, w), q = qs[i], st = given[i], box = $('.res', d);
+          if (box && st) paintRes(box, q, st, nv => { answers[i] = nv; right += nv ? 1 : -1; d.className = 'rev ' + (nv ? 'ok' : 'no'); $('summary .mk', d).textContent = nv ? '✓' : '✗'; upd(); });
+          $('.revq', d).onclick = () => openReview(q);
+        });
         return;
       }
-      const q = qs[k];
-      renderQ(w, q, { label: `Question ${k + 1} of ${qs.length}`, deferred, onDone: ok => { record(q, ok); answers[k] = ok; if (ok) right++; const nb = document.createElement('button'); nb.className = 'btn primary'; nb.textContent = k + 1 < qs.length ? 'Next →' : 'Finish'; nb.onclick = () => { k++; one(); window.scrollTo(0, 0); }; $('.fb', w).appendChild(nb); if (deferred) nb.focus({ preventScroll: true }); } });
+      const q = qs[k], idx = k;
+      renderQ(w, q, {
+        label: `Question ${k + 1} of ${qs.length}`, deferred,
+        onFlip: nv => { answers[idx] = nv; right += nv ? 1 : -1; dots(); },
+        onDone: (ok, val, st) => { answers[idx] = ok; given[idx] = st; if (ok) right++; const nb = document.createElement('button'); nb.className = 'btn primary'; nb.textContent = k + 1 < qs.length ? 'Next →' : 'Finish'; nb.onclick = () => { k++; one(); window.scrollTo(0, 0); }; $('.fb', w).appendChild(nb); if (deferred) nb.focus({ preventScroll: true }); }
+      });
     };
     one();
   }
@@ -348,9 +440,10 @@
       const qs = shuffle(fixed.concat(genKeys.map(k => TG.G[k]())));
       return runSet(mode === 'full' ? 'Full mock test' : 'Mini mock test', qs, true, mode === 'full' ? 110 * 60 : 35 * 60);
     }
-    app.innerHTML = `<h1>Mock test</h1><p class="muted">No feedback until the end, like the real thing. Paper, pencil and calculator out.</p>
+    app.innerHTML = `<h1>Mock test</h1><p class="muted">No feedback until the end, like the real thing. Paper, pencil and calculator out.</p>${modeBox()}
       <div class="lessons"><a class="lesson" href="#mock/mini"><span class="n">20</span><span class="lt">Mini mock</span><span class="lm">20 questions · 35 min timer · tonight</span></a><a class="lesson" href="#mock/full"><span class="n">30</span><span class="lt">Full mock</span><span class="lm">30 questions · 1 h 50 min timer (real test length) · tomorrow morning</span></a></div>
       <p class="muted">Every run is different: new numbers and a new mix of drawing, rule and calculation questions.</p>`;
+    wireModeBox(V.mock);
   };
 
   /* ---------------- takeoffs ---------------- */
