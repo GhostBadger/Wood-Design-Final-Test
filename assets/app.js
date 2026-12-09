@@ -66,7 +66,7 @@
 
   /* ---------------- views ---------------- */
   const V = {};
-  const NAV = [['home', 'Plan'], ['learn', 'Learn'], ['drill', 'Drill'], ['draw', 'Drawings'], ['quiz', 'Quizzes'], ['takeoff', 'Takeoffs'], ['mock', 'Mock test'], ['cheat', 'Cheat sheet']];
+  const NAV = [['home', 'Plan'], ['learn', 'Learn'], ['memo', 'Memorize'], ['drill', 'Drill'], ['draw', 'Drawings'], ['quiz', 'Quizzes'], ['takeoff', 'Takeoffs'], ['mock', 'Mock test'], ['cheat', 'Cheat sheet']];
   $('#nav').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" data-k="${k}">${t}</a>`).join('');
 
   function countdown() {
@@ -118,6 +118,63 @@
       renderQ(wrap, q, { label: `Question ${k + 1} of ${ids.length}`, onDone: ok => { record(q, ok); if (ok) right++; const nb = document.createElement('button'); nb.className = 'btn primary'; nb.textContent = k + 1 < ids.length ? 'Next question →' : 'See score'; nb.onclick = () => { k++; one(); }; $('.fb', wrap).appendChild(nb); } });
     };
     one();
+  }
+
+  /* ---------------- memorize ---------------- */
+  const NUMWALL = [['24"', 'trusses · flat-top strapping · valley strapping · gable studs'], ['20\'', 'diagonals on web CLBs (+ bottom chord diagonals)'], ['10\'', 'diagonals under piggyback strapping'], ['6.25\'', 'max unbraced bottom chord (Building 1)'], ['4\'', 'piggyback studs'], ['90%', 'T / L brace covers the web'], ['3+', 'identical in a row → CLB'], ['4+', 'plies → bolts'], ['5 / 10', 'max plies: side / top-loaded'], ['12\'', 'taller → piggyback (shipping)'], ['3"', 'min. hanger nails'], ['1/4', 'strength with a missing mid CLB']];
+  let memoCats = null;
+  V.memo = (mode) => {
+    const cats = Object.keys(D.MEMO_CATS); if (!memoCats) memoCats = cats.slice();
+    ST.memo = ST.memo || {};
+    const pool = () => D.MEMO.filter(m => memoCats.includes(m.cat));
+    const known = () => pool().filter(m => (ST.memo[m.id] || 0) >= 1).length;
+    if (mode === 'cards') return memoCards(pool());
+    if (mode === 'list') return memoList(pool());
+    app.innerHTML = `<h1>Memorize</h1><p class="muted">The small details Mark says you just have to know. No math: pure recall.</p>
+      <h2>The numbers, at a glance</h2><div class="numwall">${NUMWALL.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>
+      <h2>Pick what to study</h2><div class="topics">${cats.map(c => `<button class="tchip" data-c="${c}" aria-pressed="${memoCats.includes(c)}">${D.MEMO_CATS[c]} <small>${D.MEMO.filter(m => m.cat === c).length}</small></button>`).join('')}</div>
+      <div class="row"><button class="btn small" id="mAll">All</button></div>
+      <p class="muted" id="mk">${known()} of ${pool().length} cards marked "Got it".</p>
+      <div class="bigbtns"><a class="btn primary" href="#memo/cards">Flashcards</a><a class="btn" href="#memo/list">Cram list (cover the answers)</a></div>
+      <p class="muted">Flashcards: say the answer out loud, flip, then be honest. "Again" brings it back in a few cards; "Got it" moves it on.</p>`;
+    $$('.tchip', app).forEach(b => b.onclick = () => { const c = b.dataset.c; memoCats = memoCats.length === cats.length ? [c] : (memoCats.includes(c) ? memoCats.filter(x => x !== c) : memoCats.concat(c)); if (!memoCats.length) memoCats = cats.slice(); V.memo(); });
+    $('#mAll').onclick = () => { memoCats = cats.slice(); V.memo(); };
+  };
+  function memoCards(cards) {
+    let queue = shuffle(cards).sort((a, b) => (ST.memo[a.id] || 0) - (ST.memo[b.id] || 0));
+    const total = queue.length; let got = 0, again = 0, flipped = false;
+    const draw = () => {
+      if (!queue.length) {
+        app.innerHTML = `<div class="lhead"><a href="#memo" class="back">← Memorize</a><span></span></div><div class="card"><div class="score">${total} / ${total}</div><p>All cards done. ${again ? `You hit "Again" ${again} time${again > 1 ? 's' : ''}.` : 'Clean run!'}</p><div class="row"><button class="btn primary" id="redo">Go again</button><a class="btn" href="#memo/list">Cram list</a></div></div>`;
+        $('#redo').onclick = () => memoCards(cards); return;
+      }
+      const m = queue[0];
+      app.innerHTML = `<div class="lhead"><a href="#memo" class="back">← Memorize</a><span>${got} / ${total} done</span></div>
+        <div class="mbar"><i style="width:${Math.round(100 * got / total)}%"></i></div>
+        <button class="flash ${flipped ? 'on' : ''}" id="fc" aria-live="polite"><span class="chip">${D.MEMO_CATS[m.cat]}</span><span class="fq">${m.q}</span>${flipped ? `<span class="fa">${m.a}</span>${m.more ? `<span class="fm">${m.more}</span>` : ''}` : '<span class="fh">Say it out loud, then tap to flip</span>'}</button>
+        <div class="pager">${flipped ? `<button class="btn again" id="ag">Again</button><button class="btn primary got" id="gt">Got it ✓</button>` : `<button class="btn primary" id="fl">Show answer</button>`}</div>`;
+      const flip = () => { flipped = true; draw(); };
+      $('#fc').onclick = () => { if (!flipped) flip(); };
+      if (!flipped) $('#fl').onclick = flip;
+      else {
+        $('#ag').onclick = () => { again++; ST.memo[m.id] = 0; save(); queue.shift(); queue.splice(Math.min(3, queue.length), 0, m); flipped = false; draw(); };
+        $('#gt').onclick = () => { got++; ST.memo[m.id] = Math.min(3, (ST.memo[m.id] || 0) + 1); save(); queue.shift(); flipped = false; draw(); };
+      }
+    };
+    draw();
+  }
+  function memoList(cards) {
+    const cats = Object.keys(D.MEMO_CATS).filter(c => cards.some(m => m.cat === c));
+    let hide = true;
+    const draw = () => {
+      app.innerHTML = `<div class="lhead"><a href="#memo" class="back">← Memorize</a><span></span></div><h1>Cram list</h1>
+        <div class="row"><button class="btn small" id="tog">${hide ? 'Show all answers' : 'Cover the answers'}</button><button class="btn small" onclick="window.print()">Print</button></div>
+        <p class="muted">${hide ? 'Answers are covered. Tap a row to check yourself.' : 'All answers showing.'}</p>
+        ${cats.map(c => `<h2>${D.MEMO_CATS[c]}</h2><div class="mlist">${cards.filter(m => m.cat === c).map(m => `<button class="mrow2 ${hide ? 'hid' : ''}"><span class="mq">${m.q}</span><span class="ma">${m.a}${m.more ? `<small>${m.more}</small>` : ''}</span></button>`).join('')}</div>`).join('')}`;
+      $('#tog').onclick = () => { hide = !hide; draw(); };
+      $$('.mrow2', app).forEach(r => r.onclick = () => r.classList.toggle('hid'));
+    };
+    draw();
   }
 
   /* ---------------- drill ---------------- */

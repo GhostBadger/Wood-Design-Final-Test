@@ -312,6 +312,108 @@
     ] }
   };
 
+
+  /* ------------------------------------------------------------------ memorize: pure recall, no math */
+  const MEMO_CATS = {
+    space: 'Spacings', brace: 'Bracing rules', nails: 'Nails & fastening', girder: 'Girders & bolts',
+    bear: 'Bearings & hangers', pig: 'Piggybacks, gables & valleys', roles: 'Who does what', est: 'Estimating numbers', read: 'Reading the drawing'
+  };
+  const MEMO = [
+    // spacings
+    ['space', 'Diagonal braces on web CLBs: spacing?', '20\' o.c.', 'DBS = 20-0-0 on the drawing. Count: length ÷ 20, round up, + 1.'],
+    ['space', 'Diagonal braces under piggyback strapping: spacing?', '10\' o.c.', 'Not 20\'. Nailed to the underside of the flat tops.'],
+    ['space', 'Strapping on base truss flat tops (under piggybacks): spacing?', '24" o.c.', 'Drawing: "MAX. PURLIN SPACING = 2.00 FT" on the flat section. Rows = BC ÷ 2, round up, + 1.'],
+    ['space', 'Top chord strapping under conventional valley framing: spacing?', '24" o.c.', 'Each row 4\' shorter (valleys at 45°).'],
+    ['space', 'Bottom chord bracing on Building 1 drawings: max unbraced length?', '6.25\'', '…unless a rigid ceiling is applied directly. Other drawings say 10.00 ft: always read the note.'],
+    ['space', 'Bottom chord diagonals (stress reversal / cantilever): spacing?', '20\' o.c.', 'Same as web CLBs.'],
+    ['space', 'Truss spacing (typical)?', '24" o.c.', '"SPACING = 24.0 IN. C/C" on the drawing.'],
+    ['space', 'Gable end studs: spacing?', '24" o.c. (2-0-0)', '"GABLE STUDS SPACED AT 2-0-0 OC": they carry the sheathing.'],
+    ['space', 'Piggyback studs: spacing?', 'about 4\' o.c.', 'No sheathing to carry. The piggyback bears on the strapping.'],
+    ['space', 'Conventional valley framing rafters: max spacing and min size?', '24" o.c., 2x4 SPF #2', 'Layout note. Vertical post to the truss below at each intersection (24" o.c.).'],
+    ['space', 'Vertical posts in valley framing longer than ___ must be braced at mid-point?', '6\'', 'Layout note: "VERTICAL POSTS LONGER THAN 6\' MUST BE LATERALLY BRACED AT ITS MIDPOINT."'],
+    ['space', 'Lookouts: spacing and length?', '24" o.c.; overhang − 1 1/2"', '16" overhang → 14 1/2" lookouts.'],
+    // bracing rules
+    ['brace', 'How many identical trusses in a row before you can use a CLB?', '3 or more', '"Less than three, use a T" (or I).'],
+    ['brace', 'Which brace on a gable end, and why?', 'L-brace: so the sheathing fits', 'The software prints T-BRACE on gables; install an L.'],
+    ['brace', 'Which face of the web gets the T, L or CLB?', 'Narrow face, either side', 'The web buckles toward its narrow face.'],
+    ['brace', 'T and L braces must cover what % of the web?', '90%', '"BRACE MUST COVER 90% OF WEB LENGTH."'],
+    ['brace', 'Is a T-brace as strong as a CLB?', 'No: CLB is strongest', 'Swapping CLB → T needs a rerun and a new seal.'],
+    ['brace', 'One CLB at mid-length makes a web how much stronger?', '4×', 'Two CLBs at third points: 9×.'],
+    ['brace', 'A required mid-span CLB is missing. Web strength drops to?', '1/4 of design', 'Twice the length → a quarter of the buckling strength.'],
+    ['brace', 'Main reason truss roofs collapse in finished buildings?', 'Lack of diagonal bracing', 'About 95% of truss collapses come down to improper bracing.'],
+    ['brace', 'Purpose of diagonals on CLBs?', 'Stop all the webs buckling the same direction', 'The diagonal locks the CLB row.'],
+    ['brace', 'Bracing lumber when the drawing doesn\'t give a size?', '2x4 SPF No. 2', 'Diagonals: 2x4 × 16\', at 45° or flatter.'],
+    ['brace', 'T-brace size on a 4-ply girder (6" wide)?', '2x8', 'The brace face must be wider than the girder.'],
+    ['brace', 'Which 3 truss members can buckle and need bracing?', 'Compression webs, unsheathed top chords, cantilevered bottom chords', ''],
+    // nails
+    ['nails', 'CLB nails per web: 2x3 brace?', '1 nail', '0.122" × 3" spiral nails.'],
+    ['nails', 'CLB nails per web: 2x4 (or 1x4, 2x5) brace?', '2 nails', '0.122" × 3" spiral nails.'],
+    ['nails', 'CLB nails per web: 2x6 brace?', '3 nails', ''],
+    ['nails', 'CLB nails per web: 2x8 brace?', '4 nails', '2x10 → 5, 2x12 → 6.'],
+    ['nails', 'How are T and I braces nailed?', '1 row per ply of 3" common nails @ 6" o.c.', 'To the narrow edge, 3" minimum end distance.'],
+    ['nails', 'Hanger nails on a girder: minimum length?', '3"', '"GIRDER NAILING ASSUMES NAILED HANGERS ARE FASTENED WITH MIN. 3-0 INCH NAILS." 1 1/2" nails = not acceptable.'],
+    ['nails', '"Stagger nails by half the surface spacing in adjacent plies" means?', 'Offset each ply\'s nails by half a space', 'Every ply still gets the full schedule.'],
+    ['nails', 'A6 webs (2-ply girder) are nailed how?', '1 row of 0.120" × 3" @ 6" o.c.', 'Quiz 3 #5. Read it from the nailing table: WEBS 2x4 · 1 · 6.'],
+    // girders
+    ['girder', 'Bolts are required at how many plies?', '4 or more', '1–3 plies: nailed only.'],
+    ['girder', 'Where do the bolts go?', 'One in each chord panel (top and bottom)', '"4/4 configuration" → 8 bolts.'],
+    ['girder', 'Bolt size and hole size?', '1/2" bolt in a 0.56" (9/16") hole', 'ASTM A307, washers both sides.'],
+    ['girder', 'Hardware per bolt?', '1 nut + 2 washers', 'Building 1: 12 bolts, 12 nuts, 24 washers.'],
+    ['girder', 'Minimum bolt length?', 'plies × 1 1/2" + 1"', '5 plies → 8.5". Building 1 (4 plies) ordered 8".'],
+    ['girder', 'Max plies, side-loaded girder?', '5', 'Trusses hang off one face.'],
+    ['girder', 'Max plies, top-loaded girder?', '10', ''],
+    ['girder', 'Thickness of one ply?', '1 1/2"', '4 plies = 6" wide.'],
+    ['girder', 'How do you check every ply was nailed?', 'Knife blade between plies', 'You should hit lots of nails.'],
+    // bearings
+    ['bear', '2x4 wall width, in drawing notation?', '0-3-8 (3 1/2")', ''],
+    ['bear', '2x6 wall width, in drawing notation?', '0-5-8 (5 1/2")', 'INPUT BRG column.'],
+    ['bear', 'REQRD BRG is bigger than the wall. Verdict?', 'Not OK: bearing undersized', 'Building designer must fix it (Quiz 3 #1: 4-9 on a 2x4 → not OK).'],
+    ['bear', 'Two numbers you need to pick a hanger?', 'Factored reaction + min. seat size', 'T1F: 2286 lb / 0-2-8.'],
+    ['bear', 'Negative reaction / "PROVIDE ANCHORAGE … UPLIFT" means?', 'Wind uplift: tie the truss down', 'e.g. A2: 534 lb factored uplift at each heel.'],
+    // piggybacks, gables, valleys
+    ['pig', 'When does a truss get split into base + piggyback?', 'Over 12\' high (shipping)', 'Trusses ship lying flat; 12\' wide loads need no special permit.'],
+    ['pig', 'Piggyback strapping also counts as?', 'Top chord bracing for the base trusses', 'Don\'t count it twice in the takeoff.'],
+    ['pig', 'Where are piggyback diagonals nailed?', 'Underside of the flat top chords', 'So the piggybacks sit flat.'],
+    ['pig', 'Studded gable not fully on a wall: OK?', 'No: must bear full length of bottom chord', 'A gable end is not structural.'],
+    ['pig', 'Sheathe the trusses under valley framing?', 'No: blocks air movement & attic access', 'Strap them @ 24" instead.'],
+    ['pig', 'Ridge board for a valley: length?', '½ the wing span', 'Quiz 2: 24\' wing → 12\'.'],
+    ['pig', 'Ridge board size vs. rafters?', '2" deeper (2x10 for 2x8)', 'Valley boards: 2x12 laid flat.'],
+    ['pig', 'Longest valley jack run?', '½ wing span − 2\'', 'Jacks start 24" in.'],
+    ['pig', 'Max truss span under Part 9?', '40\'', 'Building 1 (50\') is a Part 4 design.'],
+    // roles
+    ['roles', 'Who designs the diagonal bracing for the CLBs?', 'Building designer', 'Quiz 3 #2. Also: permanent bracing of the whole roof.'],
+    ['roles', 'Who verifies dimensions, supports and loadings?', 'Building designer', 'Printed on every drawing.'],
+    ['roles', 'Who seals each truss, and how?', 'Truss engineer: as an individual component', '"…based upon information provided by others."'],
+    ['roles', 'Who says which webs need a CLB?', 'Truss designer / engineer (on the drawing)', ''],
+    ['roles', 'Who lays out the trusses and picks the loads?', 'Truss fabricator', 'Often a co-op student.'],
+    ['roles', 'Who buys and installs the bracing lumber?', 'Contractor (framer)', 'It\'s in your takeoff.'],
+    ['roles', 'Who supplies the truss hangers?', 'Truss manufacturer, with the trusses', 'So they\'re not in your estimate.'],
+    // estimating
+    ['est', 'Plywood / OSB sheet size and area?', '4\' × 8\' = 32 sq ft', ''],
+    ['est', 'H-clips per sheet (1/2" ply, trusses @ 24")?', '4', ''],
+    ['est', 'H-clips per bag?', '250', 'Round bags up.'],
+    ['est', 'Sheathing waste?', 'None unless told', 'Quizzes: "no waste". Building 1 added 5%.'],
+    ['est', 'HST?', '13% (× 1.13)', ''],
+    ['est', 'Lumber stock lengths?', '8, 10, 12, 14, 16, 18, 20\'', ''],
+    ['est', 'Board feet per lineal foot of 2x4?', '0.667', '2x3 0.5 · 2x6 1 · 2x8 1.333 · 2x10 1.667 · 2x12 2'],
+    ['est', 'Board feet per lineal foot of 2x8?', '1.333', 'thickness × width ÷ 12'],
+    ['est', 'Price "per M BdFt" means?', 'per 1,000 board feet', 'So $ = bd ft × price ÷ 1000.'],
+    ['est', 'Unit length base: common rafter? hip/valley?', '12" and 17"', 'Hip/valley: 12" run diagonally = 16.97" ≈ 17".'],
+    ['est', 'Slope multiplier =', 'common unit length ÷ 12', '7/12 → 1.1577 · 12/12 → 1.414'],
+    ['est', 'Rounding: sheets, bags, pieces, rows?', 'Always round UP', 'You can\'t buy part of a sheet.'],
+    // reading
+    ['read', '11-9-7 on a truss drawing means?', '11\' 9 7/16"', 'feet-inches-sixteenths = 141.44".'],
+    ['read', 'Two numbers, e.g. 4-9, mean?', '4 9/16" (inches-sixteenths)', ''],
+    ['read', 'DBS?', 'Diagonal Brace Spacing (max)', ''],
+    ['read', 'CBF?', 'Cumulative Bracing Force (per brace)', ''],
+    ['read', 'A2(7) on the layout?', '7 trusses of type A2', 'No bracket = 1.'],
+    ['read', 'PLY 2 on the title block?', '2 trusses fastened into one girder', ''],
+    ['read', 'Herringbone under the bottom chord?', 'Continuous bearing', 'Gable end on a wall.'],
+    ['read', 'Member force "-3441 / 693"?', 'compression (−) / tension, lb', ''],
+    ['read', '"DRY" lumber on the drawing?', 'Kiln dried (seasoned)', 'Plates grip dry lumber better.'],
+    ['read', 'Allowable live load deflection on these drawings?', 'L/360', '30\' span → 1.00".']
+  ].map(([cat, q, a, more], i) => ({ id: 'm' + i, cat, q, a, more }));
+
   /* ------------------------------------------------------------------ plan */
   const PLAN = [
     ['Tonight', [
@@ -320,12 +422,13 @@
       ['8:40', 'Lessons 5–7: which brace, girders, piggybacks & strapping.', '#learn'],
       ['9:20', 'Break, 10 minutes. Water, walk.', ''],
       ['9:30', 'Lessons 8–12: bottom chords, counting, lengths, areas, pricing.', '#learn'],
-      ['10:15', 'Drill → "Everything" until each topic is green (80%+).', '#drill'],
+      ['10:15', 'Memorize: flashcards until every card is "Got it".', '#memo'],
+      ['10:35', 'Drill → "Everything" until each topic is green (80%+).', '#drill'],
       ['11:00', 'Takeoff walkthroughs: Building 1, then Building 2.', '#takeoff'],
       ['11:30', 'Mini mock test (20 questions). Then sleep: sleep is when it sticks.', '#mock']
     ]],
     ['Tomorrow', [
-      ['9:00', 'Cheat sheet, out loud, once.', '#cheat'],
+      ['9:00', 'Memorize: flashcards, then the cheat sheet out loud once.', '#memo'],
       ['9:20', 'Full mock test, timed.', '#mock'],
       ['10:30', 'Drill your 3 weakest topics + the drawing questions.', '#drill'],
       ['11:30', 'Quiz 2 and Quiz 3 again, cold. Aim for 100%.', '#quiz'],
@@ -334,7 +437,7 @@
     ]]
   ];
 
-  root.DATA = { TOPICS, REVIEW, Q, LESSONS, TAKEOFF, PLAN,
+  root.DATA = { TOPICS, REVIEW, Q, LESSONS, TAKEOFF, PLAN, MEMO, MEMO_CATS,
     QUIZZES: {
       'Quiz 2 (F26)': ['q2-1', 'q2-2', 'q2-3', 'q2-4', 'q2-5', 'q2-6', 'q2-7', 'q2-8', 'q2-9', 'q2-10', 'q2-11', 'q2-12', 'q2-13', 'q2-14', 'q2-15', 'q2-16', 'q2-17'],
       'Quiz 3 (F26)': ['q3-1', 'q3-2', 'q3-3', 'q3-4', 'q3-5', 'q3-6', 'q3-7', 'q3-8', 'q3-9', 'q3-10'],
