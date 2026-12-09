@@ -120,7 +120,7 @@
       <div class="qmeta"><span class="chip">${esc(D.TOPICS[q.topic] || '')}</span>${q.src ? `<span class="chip src">${esc(q.src)}</span>` : ''}${q.type === 'mc' ? modeToggle(mode === 'type') : ''}</div>
       <div class="qtext">${q.q}</div>${img}${cadHtml(q)}${fig(q.qfig)}
       ${input}
-      ${opts.deferred ? '' : (() => { const [lid] = learnFor(q), n = D.LESSONS.findIndex(x => x.id === lid) + 1; return `<button class="btn revrow" type="button">${BOOK}Stuck? Review how to do this (Lesson ${n})</button>${threeFor(q) ? '<button class="btn see3d pre3d" type="button"><span class="cube" aria-hidden="true">◆</span> Picture it in 3D</button>' : ''}`; })()}
+      ${opts.deferred ? '' : (() => { const [lid] = learnFor(q), n = D.LESSONS.findIndex(x => x.id === lid) + 1; return `<button class="btn revrow" type="button">${BOOK}Stuck? Review how to do this (Lesson ${n})</button>${threeFor(q) && q.topic !== 'parts' ? '<button class="btn see3d pre3d" type="button"><span class="cube" aria-hidden="true">◆</span> Picture it in 3D</button>' : ''}`; })()}
       <div class="fb" aria-live="polite"></div></div>`;
     const st = { mode, ok: false, res: null, val: null, flipped: false };
     let done = false;
@@ -177,7 +177,7 @@
 
   /* ---------------- views ---------------- */
   const V = {};
-  const NAV = [['home', 'Plan'], ['learn', 'Learn'], ['memo', 'Memorize'], ['drill', 'Drill'], ['draw', 'Drawings'], ['three', '3D'], ['quiz', 'Quizzes'], ['takeoff', 'Takeoffs'], ['mock', 'Mock test'], ['cheat', 'Cheat sheet']];
+  const NAV = [['home', 'Plan'], ['learn', 'Learn'], ['memo', 'Memorize'], ['parts', 'Parts'], ['drill', 'Drill'], ['draw', 'Drawings'], ['three', '3D'], ['quiz', 'Quizzes'], ['takeoff', 'Takeoffs'], ['mock', 'Mock test'], ['cheat', 'Cheat sheet']];
   $('#nav').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" data-k="${k}">${t}</a>`).join('');
 
   function countdown() {
@@ -394,9 +394,9 @@
     app.innerHTML = `<h1>Mark's real quizzes</h1><p class="muted">Same questions, same order, with step-by-step answers. Do them cold first.</p><a class="lesson new" href="#quiz/new"><span class="n">+</span><span class="lt">New practice quiz</span><span class="lm">A fresh Quiz-2-style building every time: 13 calculations + 4 on-site questions</span></a>${modeBox()}<div class="lessons">${names.map((n, i) => `<a class="lesson" href="#quiz/${i}"><span class="n">${i + 1}</span><span class="lt">${n}</span><span class="lm">${D.QUIZZES[n].length} questions${ST.best[n] != null ? ` · best ${ST.best[n]}/${D.QUIZZES[n].length}` : ''}</span></a>`).join('')}</div>`;
     wireModeBox(() => V.quiz());
   };
-  function runSet(title, qs, deferred, secs) {
+  function runSet(title, qs, deferred, secs, back) {
     let k = 0, right = 0; const answers = [], given = []; let t0 = Date.now(), timer = null;
-    app.innerHTML = `<div class="lhead"><a href="#${deferred ? 'mock' : 'quiz'}" class="back">← Back</a><span id="tm"></span></div><h1 class="ltitle">${title}</h1><div class="dots">${qs.map(() => '<i></i>').join('')}</div><div id="sq"></div>`;
+    app.innerHTML = `<div class="lhead"><a href="#${back || (deferred ? 'mock' : 'quiz')}" class="back">← Back</a><span id="tm"></span></div><h1 class="ltitle">${title}</h1><div class="dots">${qs.map(() => '<i></i>').join('')}</div><div id="sq"></div>`;
     if (secs) { const tick = () => { const left = secs - Math.floor((Date.now() - t0) / 1000); if (!$('#tm')) { clearInterval(timer); return; } $('#tm').textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : 'Time!'; $('#tm').className = left < 300 ? 'late' : ''; }; tick(); timer = setInterval(tick, 1000); }
     const dots = () => $$('.dots i', app).forEach((d, i) => { d.className = i === k ? 'on' : (answers[i] == null ? '' : (deferred ? 'past' : (answers[i] ? 'ok' : 'no'))); });
     const best = () => { if (ST.best[title] == null || right > ST.best[title]) { ST.best[title] = right; save(); } };
@@ -492,6 +492,7 @@
     'c-valley-sheath': ['quiz2', 7], 'c-ridge2': ['quiz2', 4], 's-nodiag': ['clb', 4], 's-wideface': ['clb', 5], 's-onenail': ['clb', 5], 's-gablet': ['gable', 3], 's-nobolts': ['girder', 2],
     's-6ply': ['girder', 3], 's-outer': ['girder', 1], 's-nostrap': ['pig', 2], 's-diagtop': ['pig', 5], 's-gap': ['gable', 4], 's-whse': ['cant', 5], 's-cantnb': ['cant', 3], 's-snow': ['clb', 4], 's-sheathe': ['quiz2', 7] };
   function threeFor(q) {
+    if (q.d3) return q.d3;
     if (q.id && Q3D[q.id]) return Q3D[q.id];
     const p = q.plan; if (!p) return null;
     if (p.k === 'bldg') return p.ask === 'ridge' ? ['quiz2', 3] : p.ask === 'jack' ? ['quiz2', 6] : p.ask === 'cjack' ? ['quiz2', 12] : p.ask === 'hip' ? ['quiz2', 10] : p.ask === 'sheets' || p.ask === 'clips' ? ['quiz2', 7] : p.ask === 'clb' || p.ask === 'rows' ? ['quiz2', 8] : ['quiz2', 5];
@@ -503,6 +504,44 @@
     if (p.k === 'vstrap') return ['quiz2', 7];
     return (window.VIZ3D_MAP && window.VIZ3D_MAP(q)) || null;
   }
+
+  /* ---------------- parts & names (assets/parts.js) ---------------- */
+  V.parts = () => {
+    const P = window.PARTS; if (!P) { app.innerHTML = '<p>Parts didn\'t load. Reload the page.</p>'; return; }
+    const hint = '<span class="muted">Tap a part of the drawing, or a name below.</span>';
+    const also = p => { const n = p[1].toLowerCase(), a = p[2].split('|').filter(x => !n.includes(x.toLowerCase()) && x.length > 1).slice(0, 3); return a.length ? `<div class="ptalso">also: ${a.join(', ')}</div>` : ''; };
+    app.innerHTML = `<h1>Parts &amp; names</h1><p class="muted">Tap any piece of a drawing (or a name) to see what it's called and what it does. Then quiz yourself: a part lights up red and you name it.</p>
+      <div class="row"><button class="btn primary" type="button" id="ptAll">Quiz me: 20 random parts</button></div>
+      <div class="ptnav">${[...P.G, ...P.T].map(g => `<a class="chip" href="#parts" data-jump="${g.id}">${g.title}</a>`).join('')}</div>
+      ${P.G.map(g => `<section class="card ptg" id="ptg-${g.id}"><h2>${g.title}</h2><p class="muted">${g.sub}</p>
+        <div class="ptfig">${P.draw(g.id, null, true)}</div><div class="ptinfo" aria-live="polite">${hint}</div>
+        <div class="ptchips">${g.parts.map(p => `<button type="button" class="ptc" data-k="${p[0]}">${p[1]}</button>`).join('')}</div>
+        <button class="btn ptq" type="button" data-g="${g.id}">Quiz me on these (${g.parts.length})</button></section>`).join('')}
+      ${P.T.map(t => `<section class="card ptg" id="ptg-${t.id}"><h2>${t.title}</h2><p class="muted">${t.sub}</p>
+        <div class="ptcards">${t.cards.map(c => `<div class="ptcard"><code>${esc(c[0])}</code><b>${c[1]}</b><span>${c[2]}</span></div>`).join('')}</div>
+        <button class="btn ptq" type="button" data-t="${t.id}">Quiz me on these (${t.quiz.length})</button></section>`).join('')}`;
+    P.G.forEach(g => {
+      const sec = $('#ptg-' + g.id), svg = $('svg', sec), info = $('.ptinfo', sec); let cur = null;
+      const sel = k => {
+        cur = cur === k ? null : k;
+        svg.classList.toggle('dimmed', !!cur);
+        $$('.pp', svg).forEach(e => e.classList.toggle('hl', e.dataset.k === cur));
+        $$('.ptc', sec).forEach(b => b.classList.toggle('on', b.dataset.k === cur));
+        const p = g.parts.find(x => x[0] === cur);
+        info.innerHTML = p ? `<div class="ptname">${p[1]}</div>${also(p)}<div>${p[3]}</div>${p[4] ? '<button class="btn small see3d ptd3" type="button"><span class="cube" aria-hidden="true">◆</span> See it in 3D</button>' : ''}` : hint;
+        const b3 = $('.ptd3', info); if (b3) b3.onclick = () => open3D(p[4][0], p[4][1]);
+      };
+      svg.addEventListener('click', e => { const t = e.target.closest('.pp'); if (t) sel(t.dataset.k); });
+      $$('.ptc', sec).forEach(b => b.onclick = () => sel(b.dataset.k));
+    });
+    $$('.ptq', app).forEach(b => b.onclick = () => {
+      if (b.dataset.g) { const g = P.G.find(x => x.id === b.dataset.g); runSet('Parts: ' + g.title, shuffle(P.Q.filter(q => q.part[0] === g.id)), false, 0, 'parts'); }
+      else { const t = P.T.find(x => x.id === b.dataset.t); runSet(t.title, t.quiz.map(id => QBY[id]).filter(Boolean), false, 0, 'parts'); }
+      window.scrollTo(0, 0);
+    });
+    $('#ptAll').onclick = () => { runSet('Parts & names', shuffle(P.Q.slice()).slice(0, 20), false, 0, 'parts'); window.scrollTo(0, 0); };
+    $$('[data-jump]', app).forEach(a => a.onclick = e => { e.preventDefault(); $('#ptg-' + a.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  };
 
   /* ---------------- takeoffs ---------------- */
   V.takeoff = (which) => {
