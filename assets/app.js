@@ -176,7 +176,8 @@
   V.quiz = (name) => {
     const names = Object.keys(D.QUIZZES);
     if (name != null && names[+name]) return runSet(names[+name], D.QUIZZES[names[+name]].map(id => QBY[id]), false);
-    app.innerHTML = `<h1>Mark's real quizzes</h1><p class="muted">Same questions, same order, with step-by-step answers. Do them cold first.</p><div class="lessons">${names.map((n, i) => `<a class="lesson" href="#quiz/${i}"><span class="n">${i + 1}</span><span class="lt">${n}</span><span class="lm">${D.QUIZZES[n].length} questions${ST.best[n] != null ? ` · best ${ST.best[n]}/${D.QUIZZES[n].length}` : ''}</span></a>`).join('')}</div>`;
+    if (name === 'new') { const fixed = shuffle(D.Q.filter(q => q.type === 'mc' && (q.src === 'On site' || /Quiz [23]/.test(q.src || '')))).slice(0, 4); return runSet('Practice quiz: a new building', TG.makeQuiz().concat(fixed), false); }
+    app.innerHTML = `<h1>Mark's real quizzes</h1><p class="muted">Same questions, same order, with step-by-step answers. Do them cold first.</p><a class="lesson new" href="#quiz/new"><span class="n">+</span><span class="lt">New practice quiz</span><span class="lm">A fresh Quiz-2-style building every time: 13 calculations + 4 on-site questions</span></a><div class="lessons">${names.map((n, i) => `<a class="lesson" href="#quiz/${i}"><span class="n">${i + 1}</span><span class="lt">${n}</span><span class="lm">${D.QUIZZES[n].length} questions${ST.best[n] != null ? ` · best ${ST.best[n]}/${D.QUIZZES[n].length}` : ''}</span></a>`).join('')}</div>`;
   };
   function runSet(title, qs, deferred, secs) {
     let k = 0, right = 0; const answers = []; let t0 = Date.now(), timer = null;
@@ -189,7 +190,7 @@
         clearInterval(timer);
         if (!ST.best[title] || right > ST.best[title]) ST.best[title] = right; save();
         const mins = Math.round((Date.now() - t0) / 60000);
-        w.innerHTML = `<div class="card"><div class="score">${right} / ${qs.length}</div><p>${Math.round(100 * right / qs.length)}% · ${mins} min</p>${deferred ? '<h2>Review</h2>' + qs.map((q, i) => `<details class="rev ${answers[i] ? 'ok' : 'no'}"><summary>${answers[i] ? '✓' : '✗'} ${q.q.replace(/<div class="given">.*?<\/div>/, '').replace(/<[^>]+>/g, '').slice(0, 110)}</summary><p><b>Answer:</b> ${ansText(q)}</p>${q.why}</details>`).join('') : ''}<div class="row"><a class="btn primary" href="#drill">Drill weak spots →</a></div></div>`;
+        w.innerHTML = `<div class="card"><div class="score">${right} / ${qs.length}</div><p>${Math.round(100 * right / qs.length)}% · ${mins} min</p>${(deferred || answers.some(x => !x)) ? '<h2>' + (deferred ? 'Review' : 'Go over the ones you missed') + '</h2>' + qs.map((q, i) => (!deferred && answers[i]) ? '' : `<details class="rev ${answers[i] ? 'ok' : 'no'}"><summary>${answers[i] ? '✓' : '✗'} ${q.q.replace(/<div class="given">.*?<\/div>/, '').replace(/<[^>]+>/g, '').slice(0, 110)}</summary><p><b>Answer:</b> ${ansText(q)}</p>${q.why}</details>`).join('') : ''}<div class="row"><a class="btn primary" href="#drill">Drill weak spots →</a></div></div>`;
         return;
       }
       const q = qs[k];
