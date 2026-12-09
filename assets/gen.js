@@ -237,6 +237,21 @@
       q: `Summary sheet line for <b>${size}</b>: ${Object.keys(cnt).map(l => `<b>${cnt[l]} @ ${l}'</b>`).join(', ')}. Price <b>$${price}/M BdFt</b>. What is the extension (before HST)?`,
       why: steps([`Lineal feet: ${Object.keys(cnt).map(l => `${cnt[l]} × ${l}`).join(' + ')} = ${lf} lf`, `× ${fmt(bfPerLf(t, w), 4)} bd ft/lf = ${fmt(bf, 1)} bd ft`, `× $${price} ÷ 1000 = <b>${money(dollars)}</b>`, `Building 2: 2350 lf of 2x4 → 1566.7 bd ft × 1.257 = $1,969.30.`]) };
   };
+  G.order = () => {
+    const r = ri(4, 12), run = pick([5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]), kind = pick(['common', 'jack', 'hip']);
+    const u = kind === 'hip' ? unitHip(r) : unitCommon(r), inches = run * u, ft = inches / 12, stock = [8, 10, 12, 14, 16, 18, 20].find(x => x >= ft - 1e-9);
+    if (!stock) return G.order();
+    return { topic: 'geo', type: 'num', ans: stock, tol: 0, unit: 'ft',
+      q: `A ${kind === 'hip' ? 'hip' : kind === 'jack' ? 'valley jack' : 'common rafter'} has a run of <b>${run}'</b> at <b>${r}/12</b>. What <b>length do you order</b>? (stock: 8, 10, 12, 14, 16, 18, 20')`,
+      why: steps([`${kind === 'hip' ? 'Hip' : 'Common'} unit = √(${kind === 'hip' ? 17 : 12}² + ${r}²) = ${fmt(u, 3)}"`, `${run} × ${fmt(u, 3)} = ${fmt(inches, 1)}" = ${fmt(ft, 2)}'`, `Next stock length up = <b>${stock}'</b>`, `Building 1: 13' run × 14.42" = 187.5" = 15.6' → order 16'.`]) };
+  };
+  G.tlen = () => {
+    const ft = ri(4, 13), inch = ri(0, 11), six = ri(0, 15), d = `${ft}-${inch}-${six}`, L = dimToFt(d), need = 0.9 * L, stock = [8, 10, 12, 14, 16].find(x => x >= need - 1e-9) || 16;
+    const kind = pick(['T-brace', 'L-brace']);
+    return { topic: 'brace', type: 'num', ans: stock, tol: 0, unit: 'ft',
+      q: `A web needing a${kind === 'L-brace' ? 'n' : ''} <b>${kind}</b> is <b>${d}</b> long. What is the shortest stock length you can order (8, 10, 12, 14, 16')?`,
+      why: steps([`${d} = ${fmt(L, 2)}'`, `The brace must cover <b>90%</b>: 0.9 × ${fmt(L, 2)} = ${fmt(need, 2)}'`, `Shortest stock that covers it = <b>${stock}'</b>`]) };
+  };
   function shuffleIn(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
   /* A fresh Quiz-2-style building with its own question set */
