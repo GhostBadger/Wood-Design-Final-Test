@@ -220,6 +220,25 @@
       why: steps([`A ${wall} is ${wall === '2x4' ? '3 1/2"' : '5 1/2"'} wide.`, `In inches-sixteenths: ${wall === '2x4' ? '3 in + 8/16 = 0-3-8' : '5 in + 8/16 = 0-5-8'}. That's the INPUT BRG column.`]) };
   };
 
+  G.stock = () => {
+    let rows, L, st;
+    for (;;) { rows = ri(2, 12); L = pick([16, 24, 28, 30, 32, 40, 42, 45, 48, 56, 60, 64, 70, 80, 84, 90, 96, 112]); st = pick([12, 14, 16]); if (up(rows * L / st) === rows * up(L / st)) break; }
+    const lf = rows * L, ans = up(lf / st), what = pick(['top chord strapping', 'bottom chord strapping', 'CLBs']);
+    return { topic: 'diag', type: 'num', ans, tol: 0, unit: 'pieces',
+      q: `Takeoff: <b>${rows} rows</b> of ${what}, each <b>${L}'</b> long. How many <b>2x4 × ${st}'</b> do you order?`,
+      why: steps([`${rows} × ${L}' = ${lf} lf`, `${lf} ÷ ${st} = ${fmt(lf / st, 2)} → round up = <b>${ans} pcs 2x4 × ${st}'</b>`, `Building 1: 10 rows × 70' = 700' → 50 pcs 2x4 × 14'.`]) };
+  };
+  G.tally = () => {
+    const size = pick(['2x4', '2x6', '2x8']), lens = [8, 10, 12, 14, 16, 18, 20], cnt = {};
+    const k = ri(2, 4); shuffleIn(lens).slice(0, k).forEach(l => { cnt[l] = ri(2, size === '2x4' ? 60 : 16); });
+    const [t, w] = LUM[size], lf = Object.keys(cnt).reduce((a, l) => a + l * cnt[l], 0), bf = lf * bfPerLf(t, w), price = pick([1257, 1349, 1189, 1050]);
+    const dollars = r2(bf * price / 1000);
+    return { topic: 'price', type: 'num', ans: dollars, tol: 0.02, unit: '$',
+      q: `Summary sheet line for <b>${size}</b>: ${Object.keys(cnt).map(l => `<b>${cnt[l]} @ ${l}'</b>`).join(', ')}. Price <b>$${price}/M BdFt</b>. What is the extension (before HST)?`,
+      why: steps([`Lineal feet: ${Object.keys(cnt).map(l => `${cnt[l]} × ${l}`).join(' + ')} = ${lf} lf`, `× ${fmt(bfPerLf(t, w), 4)} bd ft/lf = ${fmt(bf, 1)} bd ft`, `× $${price} ÷ 1000 = <b>${money(dollars)}</b>`, `Building 2: 2350 lf of 2x4 → 1566.7 bd ft × 1.257 = $1,969.30.`]) };
+  };
+  function shuffleIn(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
   const GEN_LIST = Object.keys(G);
   root.TG = { G, GEN_LIST, dimToIn, dimToFt, inToDim, dimWords, unitCommon, unitHip, mult, pigRows, clbDiagPerRow, pigDiag, bcRows, bfPerLf, r2, r4, up, fmt, money, steps };
 })(typeof window !== 'undefined' ? window : globalThis);
